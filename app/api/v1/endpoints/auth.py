@@ -132,3 +132,21 @@ async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Dep
         await redis_service.set(f"password_reset:{payload.email}", token, ttl=3600)
         logger.info(f"Password reset token for {payload.email}: {token[:20]}...")
     return BaseResponse(message="If this email is registered, a reset link has been sent.")
+
+
+@router.post("/reset-password", response_model=BaseResponse)
+async def reset_password(payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+    email = verify_password_reset_token(payload.token)
+    if not email:
+        raise HTTPException(status_code=400, detail="Invalid or expired reset token")
+    cached = await redis_service.get(f"password_reset:{email}")
+    if not cached or cached != payload.token:
+        raise HTTPException(status_code=400, detail="Reset token already used or expired")
+    result = await db.execute(select(User).where(User.email == email))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.hashed_password = get_password_hash(payload.new_password)
+    await db.commit()
+    await redis_service.delete(f"password_reset:{email}")
+    return BaseResponse(message="Password reset successfully")
