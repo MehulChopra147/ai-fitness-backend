@@ -54,3 +54,10 @@ def create_password_reset_token(email: str) -> str:
         "type": "password_reset",
     }
     return jwt.encode(payload, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
+
+
+def verify_password_reset_token(token: str) -> Optional[str]:
+    payload = decode_token(token)
+    if payload and payload.get("type") == "password_reset":
+        return payload.get("sub")
+    return None
