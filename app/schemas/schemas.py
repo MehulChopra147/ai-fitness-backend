@@ -151,3 +151,28 @@ class UserResponse(UserBase):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class UserProfileUpdate(BaseModel):
+    age: Optional[int] = Field(default=None, ge=10, le=120)
+    gender: Optional[Gender] = None
+    height_cm: Optional[float] = Field(default=None, ge=50, le=300)
+    weight_kg: Optional[float] = Field(default=None, ge=20, le=500)
+    target_weight_kg: Optional[float] = Field(default=None, ge=20, le=500)
+    fitness_goal: Optional[FitnessGoal] = None
+    activity_level: Optional[ActivityLevel] = None
+    workout_experience: Optional[WorkoutExperience] = None
+    workout_location: Optional[WorkoutLocation] = None
+    available_equipment: Optional[List[str]] = None
+    workout_days_per_week: Optional[int] = Field(default=None, ge=1, le=7)
+    workout_duration_minutes: Optional[int] = Field(default=None, ge=10, le=300)
+    diet_type: Optional[DietType] = None
+    allergies: Optional[List[str]] = None
+    dietary_restrictions: Optional[List[str]] = None
+    medical_conditions: Optional[List[str]] = None
+    injuries: Optional[List[str]] = None
+    wake_up_time: Optional[str] = None
+    sleep_time: Optional[str] = None
+    work_start_time: Optional[str] = None
+    work_end_time: Optional[str] = None
+    preferred_workout_time: Optional[str] = None
