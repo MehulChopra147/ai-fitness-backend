@@ -90,3 +90,25 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
             refresh_token=refresh_token
         )
     )
+
+
+@router.post("/refresh", response_model=TokenResponse)
+async def refresh_token(payload: RefreshTokenRequest, db: AsyncSession = Depends(get_db)):
+    try:
+        user_id = UUID(payload.refresh_token)
+    except ValueError:
+        raise HTTPException(status_code=401, detail="Invalid refresh token")
+
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user or not user.is_active:
+        raise HTTPException(status_code=401, detail="User not found")
+
+    new_access = str(user.id)
+    new_refresh = str(user.id)
+
+    return TokenResponse(
+        access_token=new_access,
+        refresh_token=new_refresh,
+        expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+    )
