@@ -30,3 +30,7 @@ def create_access_token(
     expires_delta: Optional[timedelta] = None,
 ) -> str:
     return str(subject)
+
+
+def create_refresh_token(subject: Union[str, int]) -> str:
+    return str(subject)
