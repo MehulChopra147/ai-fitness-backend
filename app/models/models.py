@@ -350,3 +350,22 @@ class DietPlan(Base, TimestampMixin):
 
     user: Mapped["User"] = relationship(back_populates="diet_plans")
     meals: Mapped[List["Meal"]] = relationship(back_populates="diet_plan", cascade="all, delete-orphan")
+
+
+class Meal(Base, TimestampMixin):
+    __tablename__ = "meals"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    diet_plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("diet_plans.id", ondelete="CASCADE"), nullable=False)
+    meal_type: Mapped[MealType] = mapped_column(Enum(MealType), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    suggested_time: Mapped[Optional[str]] = mapped_column(String(10))
+    total_calories: Mapped[int] = mapped_column(Integer)
+    protein_g: Mapped[float] = mapped_column(Float)
+    carbs_g: Mapped[float] = mapped_column(Float)
+    fat_g: Mapped[float] = mapped_column(Float)
+    day_of_week: Mapped[Optional[DayOfWeek]] = mapped_column(Enum(DayOfWeek))
+    instructions: Mapped[Optional[str]] = mapped_column(Text)
+
+    diet_plan: Mapped["DietPlan"] = relationship(back_populates="meals")
+    food_items: Mapped[List["MealFoodItem"]] = relationship(back_populates="meal", cascade="all, delete-orphan")
