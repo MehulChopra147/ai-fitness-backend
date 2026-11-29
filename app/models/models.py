@@ -517,3 +517,19 @@ class Notification(Base, TimestampMixin):
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     action_url: Mapped[Optional[str]] = mapped_column(String(500))
     extra_data: Mapped[Optional[dict]] = mapped_column("metadata", JSON)
+
+
+# ─────────────────── AI RECOMMENDATIONS ───────────────────
+
+class AIRecommendation(Base, TimestampMixin):
+    __tablename__ = "ai_recommendations"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    recommendation_type: Mapped[str] = mapped_column(String(50))
+    title: Mapped[str] = mapped_column(String(200))
+    content: Mapped[str] = mapped_column(Text)
+    priority: Mapped[str] = mapped_column(String(20), default="medium")
+    is_dismissed: Mapped[bool] = mapped_column(Boolean, default=False)
+    extra_data: Mapped[Optional[dict]] = mapped_column("metadata", JSON)
+    expires_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
