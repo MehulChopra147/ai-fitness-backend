@@ -202,3 +202,14 @@ class OnboardingRequest(UserProfileUpdate):
     workout_experience: WorkoutExperience
     workout_location: WorkoutLocation
     diet_type: DietType
+
+
+# ═══════════════════ WORKOUT ═══════════════════
+
+class WorkoutGenerateRequest(BaseModel):
+    """Request to generate AI workout plan."""
+    plan_name: Optional[str] = None
+    weeks: int = Field(default=4, ge=1, le=12)
+    focus_areas: Optional[List[str]] = None
+    override_location: Optional[WorkoutLocation] = None
+    override_experience: Optional[WorkoutExperience] = None
