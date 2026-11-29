@@ -149,3 +149,11 @@ async def health():
         "version": settings.APP_VERSION,
         "environment": settings.ENVIRONMENT,
     }
+
+@app.get("/", tags=["Root"])
+async def root():
+    return {
+        "message": f"Welcome to {settings.APP_NAME} API",
+        "docs": "/docs",
+        "version": settings.APP_VERSION,
+    }
