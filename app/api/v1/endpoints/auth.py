@@ -28,3 +28,40 @@ from app.services.redis_service import redis_service
 from loguru import logger
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+@router.post("/register", response_model=AuthResponse, status_code=201)
+async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == payload.email))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="Email already registered")
+
+    result = await db.execute(select(User).where(User.username == payload.username))
+    if result.scalar_one_or_none():
+        raise HTTPException(status_code=409, detail="Username already taken")
+
+    user = User(
+        email=payload.email,
+        username=payload.username,
+        hashed_password=get_password_hash(payload.password),
+        full_name=payload.full_name,
+    )
+    db.add(user)
+    await db.flush()
+    db.add(UserProfile(user_id=user.id))
+    await db.commit()
+    await db.refresh(user)
+
+    access_token = str(user.id)
+    refresh_token = str(user.id)
+
+    user.last_login = datetime.now(timezone.utc)
+    await db.commit()
+
+    return AuthResponse(
+        user=user,
+        tokens=AuthTokens(
+            access_token=access_token,
+            refresh_token=refresh_token
+        )
+    )
