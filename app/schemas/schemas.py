@@ -189,3 +189,16 @@ class UserProfileResponse(UserProfileUpdate):
     updated_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class OnboardingRequest(UserProfileUpdate):
+    """Complete onboarding data — all fields required."""
+    age: int = Field(ge=10, le=120)
+    gender: Gender
+    height_cm: float = Field(ge=50, le=300)
+    weight_kg: float = Field(ge=20, le=500)
+    fitness_goal: FitnessGoal
+    activity_level: ActivityLevel
+    workout_experience: WorkoutExperience
+    workout_location: WorkoutLocation
+    diet_type: DietType
