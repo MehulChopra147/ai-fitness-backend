@@ -163,3 +163,25 @@ async def get_week_schedule(
         })
 
     return {"schedule_id": str(schedule.id), "schedule_name": schedule.name, "days": days}
+
+
+@router.patch("/update", response_model=dict)
+async def update_event(
+    event_id: UUID,
+    payload: ScheduleEventUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(ScheduleEvent).join(Schedule).where(
+            ScheduleEvent.id == event_id, Schedule.user_id == current_user.id
+        )
+    )
+    event = result.scalar_one_or_none()
+    if not event:
+        raise HTTPException(status_code=404, detail="Event not found")
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(event, field, value)
+    await db.commit()
+    await db.refresh(event)
+    return {"id": str(event.id), "message": "Event updated"}
