@@ -34,3 +34,13 @@ def create_access_token(
 
 def create_refresh_token(subject: Union[str, int]) -> str:
     return str(subject)
+
+
+def decode_token(token: str) -> Optional[dict]:
+    try:
+        payload = jwt.decode(
+            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
+        )
+        return payload
+    except JWTError:
+        return None
