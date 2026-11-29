@@ -36,3 +36,71 @@ async def log_progress(
     await db.commit()
     await db.refresh(log)
     return log
+
+
+@router.get("/summary", response_model=ProgressSummaryResponse)
+async def get_summary(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = profile_result.scalar_one_or_none()
+    goal_weight = profile.target_weight_kg if profile else None
+    starting_weight = profile.weight_kg if profile else None
+
+    result = await db.execute(
+        select(ProgressLog).where(ProgressLog.user_id == current_user.id).order_by(ProgressLog.log_date.asc())
+    )
+    logs = result.scalars().all()
+
+    if not logs:
+        return ProgressSummaryResponse(
+            current_weight=None, starting_weight=starting_weight,
+            weight_change=None, goal_weight=goal_weight,
+            progress_percentage=None, avg_daily_steps=None,
+            avg_sleep_hours=None, avg_water_intake_ml=None,
+            workouts_this_week=0, streak_days=0, total_workouts=0,
+        )
+
+    weight_logs = [l for l in logs if l.weight_kg]
+    current_weight = weight_logs[-1].weight_kg if weight_logs else None
+    first_weight = weight_logs[0].weight_kg if weight_logs else starting_weight
+    weight_change = round(current_weight - first_weight, 1) if current_weight and first_weight else None
+
+    progress_pct = None
+    if current_weight and starting_weight and goal_weight and starting_weight != goal_weight:
+        progress_pct = min(round(abs(starting_weight - current_weight) / abs(starting_weight - goal_weight) * 100, 1), 100)
+
+    since_30 = datetime.now(timezone.utc) - timedelta(days=30)
+    recent = [l for l in logs if l.log_date >= since_30]
+
+    step_logs = [l.steps for l in recent if l.steps]
+    sleep_logs = [l.sleep_hours for l in recent if l.sleep_hours]
+    water_logs = [l.water_intake_ml for l in recent if l.water_intake_ml]
+    workout_logs = [l for l in logs if l.workout_completed]
+
+    week_start = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
+    workouts_this_week = sum(1 for l in logs if l.workout_completed and l.log_date >= week_start)
+
+    streak = 0
+    today = datetime.now(timezone.utc).date()
+    for i, log in enumerate(sorted(workout_logs, key=lambda x: x.log_date, reverse=True)):
+        log_date = log.log_date.date() if hasattr(log.log_date, 'date') else log.log_date
+        if log_date == today - timedelta(days=i):
+            streak += 1
+        else:
+            break
+
+    return ProgressSummaryResponse(
+        current_weight=current_weight,
+        starting_weight=first_weight,
+        weight_change=weight_change,
+        goal_weight=goal_weight,
+        progress_percentage=progress_pct,
+        avg_daily_steps=round(sum(step_logs) / len(step_logs)) if step_logs else None,
+        avg_sleep_hours=round(sum(sleep_logs) / len(sleep_logs), 1) if sleep_logs else None,
+        avg_water_intake_ml=round(sum(water_logs) / len(water_logs)) if water_logs else None,
+        workouts_this_week=workouts_this_week,
+        streak_days=streak,
+        total_workouts=len(workout_logs),
+    )
