@@ -382,3 +382,46 @@ class MealFoodItem(Base):
 
     meal: Mapped["Meal"] = relationship(back_populates="food_items")
     food_item: Mapped["FoodItem"] = relationship()
+
+
+# ─────────────────── PROGRESS TRACKING ───────────────────
+
+class ProgressLog(Base, TimestampMixin):
+    __tablename__ = "progress_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    log_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    # Body metrics
+    weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+    body_fat_percentage: Mapped[Optional[float]] = mapped_column(Float)
+    chest_cm: Mapped[Optional[float]] = mapped_column(Float)
+    waist_cm: Mapped[Optional[float]] = mapped_column(Float)
+    hips_cm: Mapped[Optional[float]] = mapped_column(Float)
+    bicep_cm: Mapped[Optional[float]] = mapped_column(Float)
+    thigh_cm: Mapped[Optional[float]] = mapped_column(Float)
+
+    # Daily metrics
+    steps: Mapped[Optional[int]] = mapped_column(Integer)
+    calories_consumed: Mapped[Optional[int]] = mapped_column(Integer)
+    calories_burned: Mapped[Optional[int]] = mapped_column(Integer)
+    water_intake_ml: Mapped[Optional[int]] = mapped_column(Integer)
+    sleep_hours: Mapped[Optional[float]] = mapped_column(Float)
+    sleep_quality: Mapped[Optional[int]] = mapped_column(Integer)  # 1-5
+    mood: Mapped[Optional[int]] = mapped_column(Integer)  # 1-5
+    energy_level: Mapped[Optional[int]] = mapped_column(Integer)  # 1-5
+    stress_level: Mapped[Optional[int]] = mapped_column(Integer)  # 1-5
+
+    # Workout
+    workout_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    workout_duration_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    user: Mapped["User"] = relationship(back_populates="progress_logs")
+    photos: Mapped[List["ProgressPhoto"]] = relationship(back_populates="progress_log", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        Index("ix_progress_logs_user_date", "user_id", "log_date"),
+    )
