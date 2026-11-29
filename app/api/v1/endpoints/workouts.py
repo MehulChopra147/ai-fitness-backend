@@ -352,3 +352,16 @@ async def get_workout_history(
         }
         for log in result.scalars().all()
     ]
+
+
+@router.get("/exercises/{exercise_id}", response_model=ExerciseResponse)
+async def get_exercise(
+    exercise_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    result = await db.execute(select(Exercise).where(Exercise.id == exercise_id))
+    ex = result.scalar_one_or_none()
+    if not ex:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    return ex
