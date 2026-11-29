@@ -157,3 +157,20 @@ async def get_suggestions(current_user: User = Depends(get_current_user)):
         "Create a high-protein vegetarian meal",
         "What's the best time to work out for fat loss?",
     ]
+
+
+@router.delete("/sessions/{session_id}", response_model=BaseResponse)
+async def delete_session(
+    session_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+    )
+    session = result.scalar_one_or_none()
+    if not session:
+        raise HTTPException(status_code=404, detail="Session not found")
+    session.is_active = False
+    await db.commit()
+    return BaseResponse(message="Session deleted")
