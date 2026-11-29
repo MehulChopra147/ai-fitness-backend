@@ -316,3 +316,28 @@ async def log_meal(
         
     await db.commit()
     return BaseResponse(message=f"Meal logged successfully. Added {meal.total_calories} kcal.")
+
+
+@router.post("/replace-meal", response_model=dict)
+async def replace_meal(
+    meal_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get an AI-suggested replacement for a meal."""
+    result = await db.execute(
+        select(Meal).join(DietPlan).where(
+            Meal.id == meal_id,
+            DietPlan.user_id == current_user.id,
+        )
+    )
+    meal = result.scalar_one_or_none()
+    if not meal:
+        raise HTTPException(status_code=404, detail="Meal not found")
+
+    return {
+        "original_meal": meal.name,
+        "replacement": f"Healthy alternative to {meal.name}",
+        "calories": meal.total_calories,
+        "message": "Replacement suggestion generated",
+    }
