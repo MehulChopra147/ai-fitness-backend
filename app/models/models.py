@@ -502,3 +502,18 @@ class ScheduleEvent(Base, TimestampMixin):
     order: Mapped[int] = mapped_column(Integer, default=0)
 
     schedule: Mapped["Schedule"] = relationship(back_populates="events")
+
+
+# ─────────────────── NOTIFICATIONS ───────────────────
+
+class Notification(Base, TimestampMixin):
+    __tablename__ = "notifications"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    notification_type: Mapped[str] = mapped_column(String(50))
+    is_read: Mapped[bool] = mapped_column(Boolean, default=False)
+    action_url: Mapped[Optional[str]] = mapped_column(String(500))
+    extra_data: Mapped[Optional[dict]] = mapped_column("metadata", JSON)
