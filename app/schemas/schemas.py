@@ -12,3 +12,10 @@ from app.models.models import (
     UserRole, Gender, FitnessGoal, ActivityLevel, DietType,
     WorkoutExperience, WorkoutLocation, ExerciseCategory, MealType, DayOfWeek
 )
+
+
+# ═══════════════════ BASE ═══════════════════
+
+class BaseResponse(BaseModel):
+    message: str = "Success"
+    success: bool = True
