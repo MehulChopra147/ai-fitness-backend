@@ -326,3 +326,29 @@ async def complete_workout(
     ))
     await db.commit()
     return BaseResponse(message="Workout completed! Great job!")
+
+
+@router.get("/history", response_model=List[dict])
+async def get_workout_history(
+    limit: int = Query(default=20, le=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(WorkoutCompletionLog)
+        .options(selectinload(WorkoutCompletionLog.session))
+        .where(WorkoutCompletionLog.user_id == current_user.id)
+        .order_by(WorkoutCompletionLog.completed_at.desc())
+        .limit(limit)
+    )
+    return [
+        {
+            "id": str(log.id),
+            "session_name": log.session.session_name if log.session else "Unknown",
+            "completed_at": log.completed_at.isoformat(),
+            "duration_minutes": log.duration_minutes,
+            "calories_burned": log.calories_burned,
+            "rating": log.rating,
+        }
+        for log in result.scalars().all()
+    ]
