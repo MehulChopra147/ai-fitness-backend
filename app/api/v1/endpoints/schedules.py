@@ -185,3 +185,17 @@ async def update_event(
     await db.commit()
     await db.refresh(event)
     return {"id": str(event.id), "message": "Event updated"}
+
+
+@router.post("/reschedule", response_model=dict)
+async def reschedule(
+    event_type: str,
+    context: dict = {},
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """AI-powered adaptive rescheduling."""
+    profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = profile_result.scalar_one_or_none()
+    profile_dict = {"fitness_goal": profile.fitness_goal.value if profile and profile.fitness_goal else None}
+    return await ai_service.adapt_schedule(profile_dict, event_type, context)
