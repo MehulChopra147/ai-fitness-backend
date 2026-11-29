@@ -104,3 +104,22 @@ async def get_summary(
         streak_days=streak,
         total_workouts=len(workout_logs),
     )
+
+
+@router.get("/weight", response_model=List[dict])
+async def get_weight_history(
+    days: int = Query(default=30, ge=1, le=365),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Weight logs for charting."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    result = await db.execute(
+        select(ProgressLog)
+        .where(ProgressLog.user_id == current_user.id, ProgressLog.weight_kg != None, ProgressLog.log_date >= since)
+        .order_by(ProgressLog.log_date.asc())
+    )
+    return [
+        {"date": log.log_date.isoformat(), "weight_kg": log.weight_kg}
+        for log in result.scalars().all()
+    ]
