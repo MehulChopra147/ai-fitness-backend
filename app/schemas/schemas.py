@@ -285,3 +285,13 @@ class WorkoutLogRequest(BaseModel):
     rating: Optional[int] = Field(default=None, ge=1, le=5)
     notes: Optional[str] = None
     exercises_data: Optional[Dict[str, Any]] = None
+
+
+# ═══════════════════ DIET ═══════════════════
+
+class DietGenerateRequest(BaseModel):
+    plan_name: Optional[str] = None
+    days: int = Field(default=7, ge=1, le=30)
+    calorie_override: Optional[int] = Field(default=None, ge=800, le=5000)
+    budget_preference: Optional[str] = None  # budget, moderate, premium
+    cuisine_preference: Optional[str] = None  # indian, international, mixed
