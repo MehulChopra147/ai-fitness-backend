@@ -98,3 +98,8 @@ class UserAuthResponse(BaseModel):
 class AuthTokens(BaseModel):
     access_token: str
     refresh_token: str
+
+
+class AuthResponse(BaseModel):
+    user: UserAuthResponse
+    tokens: AuthTokens
