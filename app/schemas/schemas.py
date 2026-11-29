@@ -385,3 +385,17 @@ class ProgressLogResponse(ProgressLogCreate):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ProgressSummaryResponse(BaseModel):
+    current_weight: Optional[float]
+    starting_weight: Optional[float]
+    weight_change: Optional[float]
+    goal_weight: Optional[float]
+    progress_percentage: Optional[float]
+    avg_daily_steps: Optional[float]
+    avg_sleep_hours: Optional[float]
+    avg_water_intake_ml: Optional[float]
+    workouts_this_week: int
+    streak_days: int
+    total_workouts: int
