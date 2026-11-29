@@ -330,3 +330,23 @@ class FoodItem(Base, TimestampMixin):
     is_indian: Mapped[bool] = mapped_column(Boolean, default=False)
     image_url: Mapped[Optional[str]] = mapped_column(String(500))
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+
+class DietPlan(Base, TimestampMixin):
+    __tablename__ = "diet_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    total_calories: Mapped[int] = mapped_column(Integer)
+    protein_g: Mapped[float] = mapped_column(Float)
+    carbs_g: Mapped[float] = mapped_column(Float)
+    fat_g: Mapped[float] = mapped_column(Float)
+    ai_generated: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    end_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+
+    user: Mapped["User"] = relationship(back_populates="diet_plans")
+    meals: Mapped[List["Meal"]] = relationship(back_populates="diet_plan", cascade="all, delete-orphan")
