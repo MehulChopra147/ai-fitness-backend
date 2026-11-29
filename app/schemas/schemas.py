@@ -488,3 +488,14 @@ class ScheduleEventUpdate(BaseModel):
 
 class AdminUserResponse(UserResponse):
     profile: Optional[UserProfileResponse] = None
+
+
+class AdminStatsResponse(BaseModel):
+    total_users: int
+    active_users: int
+    new_users_today: int
+    new_users_this_week: int
+    total_workouts_generated: int
+    total_diet_plans_generated: int
+    total_chat_messages: int
+    avg_workouts_per_user: float
