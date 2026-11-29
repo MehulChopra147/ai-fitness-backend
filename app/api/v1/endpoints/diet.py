@@ -24,3 +24,13 @@ from app.services.ai_service import ai_service
 from loguru import logger
 
 router = APIRouter(prefix="/diet", tags=["Diet & Nutrition"])
+
+
+async def _get_active_plan(user_id, db):
+    result = await db.execute(
+        select(DietPlan)
+        .options(selectinload(DietPlan.meals))
+        .where(DietPlan.user_id == user_id, DietPlan.is_active == True)
+        .order_by(DietPlan.created_at.desc())
+    )
+    return result.scalar_one_or_none()
