@@ -369,3 +369,16 @@ class Meal(Base, TimestampMixin):
 
     diet_plan: Mapped["DietPlan"] = relationship(back_populates="meals")
     food_items: Mapped[List["MealFoodItem"]] = relationship(back_populates="meal", cascade="all, delete-orphan")
+
+
+class MealFoodItem(Base):
+    __tablename__ = "meal_food_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("meals.id", ondelete="CASCADE"), nullable=False)
+    food_item_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("food_items.id"), nullable=False)
+    quantity_grams: Mapped[float] = mapped_column(Float, nullable=False)
+    notes: Mapped[Optional[str]] = mapped_column(String(200))
+
+    meal: Mapped["Meal"] = relationship(back_populates="food_items")
+    food_item: Mapped["FoodItem"] = relationship()
