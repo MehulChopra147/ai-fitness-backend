@@ -227,3 +227,28 @@ class Exercise(Base, TimestampMixin):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
     workout_exercises: Mapped[List["WorkoutExercise"]] = relationship(back_populates="exercise")
+
+
+# ─────────────────── WORKOUT PLANS ───────────────────
+
+class WorkoutPlan(Base, TimestampMixin):
+    __tablename__ = "workout_plans"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    plan_type: Mapped[str] = mapped_column(String(50), default="weekly")
+    week_number: Mapped[Optional[int]] = mapped_column(Integer)
+    ai_generated: Mapped[bool] = mapped_column(Boolean, default=True)
+    ai_prompt_used: Mapped[Optional[str]] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+    end_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped["User"] = relationship(back_populates="workouts")
+    sessions: Mapped[List["WorkoutSession"]] = relationship(back_populates="plan", cascade="all, delete-orphan")
+
+    __table_args__ = (
+        Index("ix_workout_plans_user_active", "user_id", "is_active"),
+    )
