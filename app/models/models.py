@@ -438,3 +438,17 @@ class ProgressPhoto(Base, TimestampMixin):
     notes: Mapped[Optional[str]] = mapped_column(String(500))
 
     progress_log: Mapped["ProgressLog"] = relationship(back_populates="photos")
+
+
+# ─────────────────── AI CHAT ───────────────────
+
+class ChatSession(Base, TimestampMixin):
+    __tablename__ = "chat_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[Optional[str]] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    user: Mapped["User"] = relationship(back_populates="chat_sessions")
+    messages: Mapped[List["ChatMessage"]] = relationship(back_populates="session", cascade="all, delete-orphan", order_by="ChatMessage.created_at")
