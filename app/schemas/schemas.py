@@ -528,3 +528,17 @@ class FoodItemCreate(BaseModel):
     is_jain: bool = False
     allergens: List[str] = []
     is_indian: bool = False
+
+
+# ═══════════════════ AI RECOMMENDATIONS ═══════════════════
+
+class RecommendationResponse(BaseModel):
+    id: UUID
+    recommendation_type: str
+    title: str
+    content: str
+    priority: str
+    is_dismissed: bool
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
