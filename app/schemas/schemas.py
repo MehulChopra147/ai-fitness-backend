@@ -444,3 +444,20 @@ class ScheduleGenerateRequest(BaseModel):
     include_meals: bool = True
     include_hydration: bool = True
     include_sleep: bool = True
+
+
+class ScheduleEventResponse(BaseModel):
+    id: UUID
+    title: str
+    event_type: str
+    day_of_week: DayOfWeek
+    start_time: str
+    end_time: Optional[str]
+    duration_minutes: Optional[int]
+    description: Optional[str]
+    is_reminder: bool
+    color: Optional[str]
+    is_completed: bool
+    order: int
+
+    model_config = {"from_attributes": True}
