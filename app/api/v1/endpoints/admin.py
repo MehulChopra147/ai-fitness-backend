@@ -70,3 +70,14 @@ async def list_users(
         query = query.where(User.is_active == is_active)
     query = query.offset((page - 1) * per_page).limit(per_page).order_by(User.created_at.desc())
     return (await db.execute(query)).scalars().all()
+
+
+@router.patch("/users/{user_id}/toggle", response_model=BaseResponse)
+async def toggle_user(user_id: UUID, db: AsyncSession = Depends(get_db), _: User = Depends(require_admin)):
+    result = await db.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    user.is_active = not user.is_active
+    await db.commit()
+    return BaseResponse(message=f"User {'activated' if user.is_active else 'deactivated'}")
