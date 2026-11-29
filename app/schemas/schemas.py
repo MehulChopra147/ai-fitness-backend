@@ -499,3 +499,16 @@ class AdminStatsResponse(BaseModel):
     total_diet_plans_generated: int
     total_chat_messages: int
     avg_workouts_per_user: float
+
+
+class ExerciseCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    description: Optional[str] = None
+    category: ExerciseCategory
+    muscle_groups: List[str]
+    equipment_needed: List[str] = []
+    difficulty: str = "beginner"
+    instructions: Optional[str] = None
+    video_url: Optional[str] = None
+    calories_per_minute: Optional[float] = None
+    is_home_friendly: bool = True
