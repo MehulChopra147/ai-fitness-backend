@@ -129,3 +129,72 @@ async def generate_diet_plan(
 
     await db.commit()
     return await _get_active_plan(current_user.id, db)
+
+
+@router.get("/today", response_model=dict)
+async def get_today_meals(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    import calendar
+    today = calendar.day_name[datetime.now().weekday()].lower()
+    
+    plan = await _get_active_plan(current_user.id, db)
+    if not plan:
+        profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+        profile = profile_result.scalar_one_or_none()
+        if profile:
+            from app.services.plan_generation import generate_initial_plans_for_user
+            await generate_initial_plans_for_user(current_user.id, db)
+            plan = await _get_active_plan(current_user.id, db)
+            
+    if not plan:
+        return {
+            "date": "Today",
+            "total_calories": 0,
+            "macros": {"protein": 0, "carbs": 0, "fat": 0},
+            "meals": [],
+            "water_target_ml": 2500
+        }
+
+    result = await db.execute(
+        select(Meal)
+        .options(selectinload(Meal.food_items).selectinload(MealFoodItem.food_item))
+        .where(
+            Meal.diet_plan_id == plan.id,
+            Meal.day_of_week == today,
+        ).order_by(Meal.suggested_time)
+    )
+    meals = result.scalars().all()
+
+    mapped_meals = []
+    for m in meals:
+        ingredients = [mfi.food_item.name for mfi in m.food_items if mfi.food_item]
+        if not ingredients:
+            ingredients = [m.name]
+
+        mapped_meals.append({
+            "id": str(m.id),
+            "type": m.meal_type.value,
+            "time": m.suggested_time or "08:00",
+            "name": m.name,
+            "ingredients": ingredients,
+            "calories": m.total_calories,
+            "macros": {
+                "protein": m.protein_g,
+                "carbs": m.carbs_g,
+                "fat": m.fat_g
+            }
+        })
+
+    return {
+        "date": "Today",
+        "total_calories": plan.total_calories or 2000,
+        "macros": {
+            "protein": plan.protein_g or 130,
+            "carbs": plan.carbs_g or 220,
+            "fat": plan.fat_g or 65
+        },
+        "meals": mapped_meals,
+        "water_target_ml": 2500
+    }
