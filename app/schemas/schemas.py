@@ -399,3 +399,11 @@ class ProgressSummaryResponse(BaseModel):
     workouts_this_week: int
     streak_days: int
     total_workouts: int
+
+
+# ═══════════════════ CHAT ═══════════════════
+
+class ChatMessageCreate(BaseModel):
+    session_id: Optional[UUID] = None
+    message: str = Field(min_length=1, max_length=2000)
+    context: Optional[Dict[str, Any]] = None
