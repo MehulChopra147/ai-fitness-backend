@@ -93,3 +93,8 @@ class UserAuthResponse(BaseModel):
                 "onboarded": getattr(data, "is_onboarded", False)
             }
         return data
+
+
+class AuthTokens(BaseModel):
+    access_token: str
+    refresh_token: str
