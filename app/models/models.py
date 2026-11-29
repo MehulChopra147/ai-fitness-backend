@@ -29,3 +29,11 @@ class Gender(str, PyEnum):
     MALE = "male"
     FEMALE = "female"
     OTHER = "other"
+
+
+class FitnessGoal(str, PyEnum):
+    WEIGHT_LOSS = "weight_loss"
+    MUSCLE_GAIN = "muscle_gain"
+    FAT_LOSS = "fat_loss"
+    MAINTENANCE = "maintenance"
+    ATHLETIC_PERFORMANCE = "athletic_performance"
