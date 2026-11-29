@@ -252,3 +252,22 @@ class WorkoutPlan(Base, TimestampMixin):
     __table_args__ = (
         Index("ix_workout_plans_user_active", "user_id", "is_active"),
     )
+
+
+class WorkoutSession(Base, TimestampMixin):
+    __tablename__ = "workout_sessions"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    plan_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workout_plans.id", ondelete="CASCADE"), nullable=False)
+    day_of_week: Mapped[DayOfWeek] = mapped_column(Enum(DayOfWeek), nullable=False)
+    session_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    focus_area: Mapped[Optional[str]] = mapped_column(String(200))
+    estimated_duration_minutes: Mapped[int] = mapped_column(Integer, default=45)
+    warmup_notes: Mapped[Optional[str]] = mapped_column(Text)
+    cooldown_notes: Mapped[Optional[str]] = mapped_column(Text)
+    is_rest_day: Mapped[bool] = mapped_column(Boolean, default=False)
+    order: Mapped[int] = mapped_column(Integer, default=0)
+
+    plan: Mapped["WorkoutPlan"] = relationship(back_populates="sessions")
+    exercises: Mapped[List["WorkoutExercise"]] = relationship(back_populates="session", cascade="all, delete-orphan")
+    completion_logs: Mapped[List["WorkoutCompletionLog"]] = relationship(back_populates="session")
