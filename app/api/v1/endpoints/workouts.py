@@ -45,3 +45,17 @@ def _profile_to_dict(profile: UserProfile) -> dict:
         "workout_days_per_week": profile.workout_days_per_week or 4,
         "workout_duration_minutes": profile.workout_duration_minutes or 45,
     }
+
+
+async def _get_active_plan(user_id, db):
+    result = await db.execute(
+        select(WorkoutPlan)
+        .options(
+            selectinload(WorkoutPlan.sessions)
+            .selectinload(WorkoutSession.exercises)
+            .selectinload(WorkoutExercise.exercise)
+        )
+        .where(WorkoutPlan.user_id == user_id, WorkoutPlan.is_active == True)
+        .order_by(WorkoutPlan.created_at.desc())
+    )
+    return result.scalar_one_or_none()
