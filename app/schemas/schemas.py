@@ -512,3 +512,19 @@ class ExerciseCreate(BaseModel):
     video_url: Optional[str] = None
     calories_per_minute: Optional[float] = None
     is_home_friendly: bool = True
+
+
+class FoodItemCreate(BaseModel):
+    name: str = Field(min_length=2, max_length=200)
+    name_hindi: Optional[str] = None
+    category: str
+    calories_per_100g: float = Field(ge=0)
+    protein_g: float = Field(ge=0, default=0)
+    carbs_g: float = Field(ge=0, default=0)
+    fat_g: float = Field(ge=0, default=0)
+    fiber_g: float = Field(ge=0, default=0)
+    is_vegetarian: bool = True
+    is_vegan: bool = False
+    is_jain: bool = False
+    allergens: List[str] = []
+    is_indian: bool = False
