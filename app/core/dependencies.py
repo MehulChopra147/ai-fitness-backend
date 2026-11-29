@@ -55,3 +55,10 @@ async def require_admin(
             detail="Admin access required",
         )
     return current_user
+
+
+class Pagination:
+    def __init__(self, page: int = 1, per_page: int = 20):
+        self.page = max(1, page)
+        self.per_page = min(max(1, per_page), 100)
+        self.offset = (self.page - 1) * self.per_page
