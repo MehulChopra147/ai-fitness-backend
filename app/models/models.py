@@ -23,3 +23,9 @@ class UserRole(str, PyEnum):
     USER = "user"
     ADMIN = "admin"
     TRAINER = "trainer"
+
+
+class Gender(str, PyEnum):
+    MALE = "male"
+    FEMALE = "female"
+    OTHER = "other"
