@@ -94,3 +94,12 @@ async def list_all_workouts(
         select(WorkoutPlan).offset((page - 1) * per_page).limit(per_page).order_by(WorkoutPlan.created_at.desc())
     )
     return [{"id": str(p.id), "name": p.name, "user_id": str(p.user_id), "created_at": p.created_at.isoformat()} for p in result.scalars().all()]
+
+
+@router.post("/foods", response_model=FoodItemResponse, status_code=201)
+async def create_food(payload: FoodItemCreate, db: AsyncSession = Depends(get_db), _: User = Depends(require_admin)):
+    food = FoodItem(**payload.model_dump())
+    db.add(food)
+    await db.commit()
+    await db.refresh(food)
+    return food
