@@ -461,3 +461,15 @@ class ScheduleEventResponse(BaseModel):
     order: int
 
     model_config = {"from_attributes": True}
+
+
+class ScheduleResponse(BaseModel):
+    id: UUID
+    name: str
+    ai_generated: bool
+    is_active: bool
+    week_start_date: Optional[datetime]
+    events: List[ScheduleEventResponse] = []
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
