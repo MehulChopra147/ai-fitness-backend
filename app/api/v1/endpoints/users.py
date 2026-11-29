@@ -54,3 +54,15 @@ async def complete_onboarding(
     
     await redis_service.invalidate_user_cache(str(current_user.id))
     return profile
+
+
+@router.get("/profile", response_model=UserProfileResponse)
+async def get_profile(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found. Complete onboarding first.")
+    return profile
