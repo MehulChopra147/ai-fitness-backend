@@ -65,3 +65,28 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_db))
             refresh_token=refresh_token
         )
     )
+
+
+@router.post("/login", response_model=AuthResponse)
+async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == payload.email))
+    user = result.scalar_one_or_none()
+
+    if not user or not verify_password(payload.password, user.hashed_password):
+        raise HTTPException(status_code=401, detail="Invalid email or password")
+    if not user.is_active:
+        raise HTTPException(status_code=403, detail="Account deactivated")
+
+    access_token = str(user.id)
+    refresh_token = str(user.id)
+
+    user.last_login = datetime.now(timezone.utc)
+    await db.commit()
+
+    return AuthResponse(
+        user=user,
+        tokens=AuthTokens(
+            access_token=access_token,
+            refresh_token=refresh_token
+        )
+    )
