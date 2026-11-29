@@ -452,3 +452,16 @@ class ChatSession(Base, TimestampMixin):
 
     user: Mapped["User"] = relationship(back_populates="chat_sessions")
     messages: Mapped[List["ChatMessage"]] = relationship(back_populates="session", cascade="all, delete-orphan", order_by="ChatMessage.created_at")
+
+
+class ChatMessage(Base, TimestampMixin):
+    __tablename__ = "chat_messages"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # user | assistant | system
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    tokens_used: Mapped[Optional[int]] = mapped_column(Integer)
+    extra_data: Mapped[Optional[dict]] = mapped_column("metadata", JSON)
+
+    session: Mapped["ChatSession"] = relationship(back_populates="messages")
