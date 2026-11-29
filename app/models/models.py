@@ -15,3 +15,11 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database.session import Base
+
+
+# ─────────────────── ENUMS ───────────────────
+
+class UserRole(str, PyEnum):
+    USER = "user"
+    ADMIN = "admin"
+    TRAINER = "trainer"
