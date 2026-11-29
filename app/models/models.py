@@ -425,3 +425,16 @@ class ProgressLog(Base, TimestampMixin):
     __table_args__ = (
         Index("ix_progress_logs_user_date", "user_id", "log_date"),
     )
+
+
+class ProgressPhoto(Base, TimestampMixin):
+    __tablename__ = "progress_photos"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    progress_log_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("progress_logs.id", ondelete="CASCADE"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    photo_url: Mapped[str] = mapped_column(String(500), nullable=False)
+    photo_type: Mapped[str] = mapped_column(String(50), default="front")  # front, back, side
+    notes: Mapped[Optional[str]] = mapped_column(String(500))
+
+    progress_log: Mapped["ProgressLog"] = relationship(back_populates="photos")
