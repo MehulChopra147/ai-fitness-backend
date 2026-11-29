@@ -481,3 +481,24 @@ class Schedule(Base, TimestampMixin):
 
     user: Mapped["User"] = relationship(back_populates="schedules")
     events: Mapped[List["ScheduleEvent"]] = relationship(back_populates="schedule", cascade="all, delete-orphan")
+
+
+class ScheduleEvent(Base, TimestampMixin):
+    __tablename__ = "schedule_events"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    schedule_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("schedules.id", ondelete="CASCADE"), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    event_type: Mapped[str] = mapped_column(String(50), nullable=False)  # workout, meal, hydration, sleep, etc
+    day_of_week: Mapped[DayOfWeek] = mapped_column(Enum(DayOfWeek), nullable=False)
+    start_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    end_time: Mapped[Optional[str]] = mapped_column(String(10))
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    is_reminder: Mapped[bool] = mapped_column(Boolean, default=False)
+    reminder_minutes_before: Mapped[int] = mapped_column(Integer, default=15)
+    color: Mapped[Optional[str]] = mapped_column(String(20))
+    is_completed: Mapped[bool] = mapped_column(Boolean, default=False)
+    order: Mapped[int] = mapped_column(Integer, default=0)
+
+    schedule: Mapped["Schedule"] = relationship(back_populates="events")
