@@ -123,3 +123,31 @@ async def get_weight_history(
         {"date": log.log_date.isoformat(), "weight_kg": log.weight_kg}
         for log in result.scalars().all()
     ]
+
+
+@router.get("/measurements", response_model=List[dict])
+async def get_measurements(
+    days: int = Query(default=90, ge=1, le=365),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Body measurement history."""
+    since = datetime.now(timezone.utc) - timedelta(days=days)
+    result = await db.execute(
+        select(ProgressLog)
+        .where(ProgressLog.user_id == current_user.id, ProgressLog.log_date >= since)
+        .order_by(ProgressLog.log_date.asc())
+    )
+    return [
+        {
+            "date": log.log_date.isoformat(),
+            "chest_cm": log.chest_cm,
+            "waist_cm": log.waist_cm,
+            "hips_cm": log.hips_cm,
+            "bicep_cm": log.bicep_cm,
+            "thigh_cm": log.thigh_cm,
+            "body_fat_percentage": log.body_fat_percentage,
+        }
+        for log in result.scalars().all()
+        if any([log.chest_cm, log.waist_cm, log.hips_cm])
+    ]
