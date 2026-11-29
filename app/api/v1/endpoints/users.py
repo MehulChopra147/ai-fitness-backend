@@ -66,3 +66,38 @@ async def get_profile(
     if not profile:
         raise HTTPException(status_code=404, detail="Profile not found. Complete onboarding first.")
     return profile
+
+
+@router.put("/profile", response_model=UserProfileResponse)
+async def update_profile(
+    payload: UserProfileUpdate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=404, detail="Profile not found")
+
+    update_data = payload.model_dump(exclude_unset=True)
+    for field, value in update_data.items():
+        setattr(profile, field, value)
+
+    recalc = {"weight_kg", "height_cm", "age", "gender", "activity_level", "fitness_goal"}
+    if recalc.intersection(update_data.keys()):
+        w, h, a = profile.weight_kg, profile.height_cm, profile.age
+        g = profile.gender.value if profile.gender else None
+        al = profile.activity_level.value if profile.activity_level else "moderately_active"
+        goal = profile.fitness_goal.value if profile.fitness_goal else "maintenance"
+        if w and h and a and g:
+            bmr = ai_service.calculate_bmr(w, h, a, g)
+            tdee = ai_service.calculate_tdee(bmr, al)
+            profile.bmr = round(bmr)
+            profile.tdee = round(tdee)
+            profile.bmi = ai_service.calculate_bmi(w, h)
+            profile.daily_calorie_target = ai_service.calculate_calorie_target(tdee, goal)
+
+    await db.commit()
+    await db.refresh(profile)
+    await redis_service.invalidate_user_cache(str(current_user.id))
+    return profile
