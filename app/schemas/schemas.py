@@ -230,3 +230,19 @@ class ExerciseResponse(BaseModel):
     is_home_friendly: bool
 
     model_config = {"from_attributes": True}
+
+
+class WorkoutExerciseResponse(BaseModel):
+    id: UUID
+    exercise: ExerciseResponse
+    sets: int
+    reps: Optional[str]
+    duration_seconds: Optional[int]
+    rest_seconds: int
+    weight_kg: Optional[float]
+    notes: Optional[str]
+    order: int
+    is_warmup: bool
+    is_cooldown: bool
+
+    model_config = {"from_attributes": True}
