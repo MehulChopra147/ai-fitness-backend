@@ -98,3 +98,28 @@ async def send_message(
         reply=ChatMessageResponse.model_validate(ai_msg),
         suggested_prompts=ai_response.get("suggested_prompts"),
     )
+
+
+@router.get("/history", response_model=List[ChatSessionResponse])
+async def get_chat_history(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all chat sessions — mapped from frontend /api/chat/history"""
+    result = await db.execute(
+        select(ChatSession)
+        .options(selectinload(ChatSession.messages))
+        .where(ChatSession.user_id == current_user.id, ChatSession.is_active == True)
+        .order_by(ChatSession.created_at.desc())
+    )
+    sessions = result.scalars().all()
+    return [
+        ChatSessionResponse(
+            id=s.id,
+            title=s.title,
+            is_active=s.is_active,
+            created_at=s.created_at,
+            message_count=len(s.messages) if s.messages else 0,
+        )
+        for s in sessions
+    ]
