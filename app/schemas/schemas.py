@@ -482,3 +482,9 @@ class ScheduleEventUpdate(BaseModel):
     day_of_week: Optional[DayOfWeek] = None
     is_completed: Optional[bool] = None
     description: Optional[str] = None
+
+
+# ═══════════════════ ADMIN ═══════════════════
+
+class AdminUserResponse(UserResponse):
+    profile: Optional[UserProfileResponse] = None
