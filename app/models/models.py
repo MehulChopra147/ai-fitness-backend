@@ -307,3 +307,26 @@ class WorkoutCompletionLog(Base, TimestampMixin):
     exercises_data: Mapped[Optional[dict]] = mapped_column(JSON)
 
     session: Mapped["WorkoutSession"] = relationship(back_populates="completion_logs")
+
+
+# ─────────────────── DIET PLANS ───────────────────
+
+class FoodItem(Base, TimestampMixin):
+    __tablename__ = "food_items"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    name_hindi: Mapped[Optional[str]] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(100))
+    calories_per_100g: Mapped[float] = mapped_column(Float, nullable=False)
+    protein_g: Mapped[float] = mapped_column(Float, default=0)
+    carbs_g: Mapped[float] = mapped_column(Float, default=0)
+    fat_g: Mapped[float] = mapped_column(Float, default=0)
+    fiber_g: Mapped[float] = mapped_column(Float, default=0)
+    is_vegetarian: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_vegan: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_jain: Mapped[bool] = mapped_column(Boolean, default=False)
+    allergens: Mapped[List] = mapped_column(JSON, default=list)
+    is_indian: Mapped[bool] = mapped_column(Boolean, default=False)
+    image_url: Mapped[Optional[str]] = mapped_column(String(500))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
