@@ -346,3 +346,9 @@ class DietPlanResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class GroceryListResponse(BaseModel):
+    items: List[Dict[str, Any]]
+    total_estimated_cost: Optional[float] = None
+    generated_for_days: int
