@@ -67,3 +67,13 @@ class WorkoutLocation(str, PyEnum):
     HOME = "home"
     GYM = "gym"
     BOTH = "both"
+
+
+class ExerciseCategory(str, PyEnum):
+    STRENGTH = "strength"
+    CARDIO = "cardio"
+    HIIT = "hiit"
+    YOGA = "yoga"
+    MOBILITY = "mobility"
+    STRETCHING = "stretching"
+    CALISTHENICS = "calisthenics"
