@@ -271,3 +271,23 @@ class WorkoutSession(Base, TimestampMixin):
     plan: Mapped["WorkoutPlan"] = relationship(back_populates="sessions")
     exercises: Mapped[List["WorkoutExercise"]] = relationship(back_populates="session", cascade="all, delete-orphan")
     completion_logs: Mapped[List["WorkoutCompletionLog"]] = relationship(back_populates="session")
+
+
+class WorkoutExercise(Base):
+    __tablename__ = "workout_exercises"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workout_sessions.id", ondelete="CASCADE"), nullable=False)
+    exercise_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("exercises.id"), nullable=False)
+    sets: Mapped[int] = mapped_column(Integer, default=3)
+    reps: Mapped[Optional[str]] = mapped_column(String(50))  # "8-12" or "10"
+    duration_seconds: Mapped[Optional[int]] = mapped_column(Integer)
+    rest_seconds: Mapped[int] = mapped_column(Integer, default=60)
+    weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    order: Mapped[int] = mapped_column(Integer, default=0)
+    is_warmup: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_cooldown: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    session: Mapped["WorkoutSession"] = relationship(back_populates="exercises")
+    exercise: Mapped["Exercise"] = relationship(back_populates="workout_exercises")
