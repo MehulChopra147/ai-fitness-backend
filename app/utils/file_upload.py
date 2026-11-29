@@ -8,3 +8,10 @@ import aiofiles
 from pathlib import Path
 from app.core.config import settings
 from loguru import logger
+
+
+async def upload_file(content: bytes, filename: str, content_type: str) -> str:
+    """Upload file and return public URL."""
+    if settings.STORAGE_BACKEND == "s3":
+        return await _upload_to_s3(content, filename, content_type)
+    return await _upload_local(content, filename)
