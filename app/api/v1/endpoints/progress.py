@@ -151,3 +151,24 @@ async def get_measurements(
         for log in result.scalars().all()
         if any([log.chest_cm, log.waist_cm, log.hips_cm])
     ]
+
+
+@router.get("/photos", response_model=List[dict])
+async def get_photos(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(
+        select(ProgressPhoto)
+        .where(ProgressPhoto.user_id == current_user.id)
+        .order_by(ProgressPhoto.created_at.desc())
+    )
+    return [
+        {
+            "id": str(p.id),
+            "photo_url": p.photo_url,
+            "photo_type": p.photo_type,
+            "created_at": p.created_at.isoformat(),
+        }
+        for p in result.scalars().all()
+    ]
