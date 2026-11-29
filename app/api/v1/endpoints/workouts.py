@@ -232,3 +232,68 @@ async def get_today_workout(
         "cooldown": cooldown,
         "completed": completed
     }
+
+
+@router.get("/week", response_model=List[dict])
+async def get_week_workout(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return the full weekly workout plan as a list of sessions."""
+    plan = await _get_active_plan(current_user.id, db)
+    if not plan:
+        return []
+
+    # Get completion logs for this week
+    week_start = datetime.now(timezone.utc) - timedelta(days=datetime.now(timezone.utc).weekday())
+    comp_result = await db.execute(
+        select(WorkoutCompletionLog.session_id)
+        .where(WorkoutCompletionLog.user_id == current_user.id, WorkoutCompletionLog.completed_at >= week_start)
+    )
+    completed_session_ids = {str(sid) for sid in comp_result.scalars().all()}
+
+    sessions_list = []
+    weekday_order = ["monday","tuesday","wednesday","thursday","friday","saturday","sunday"]
+    sorted_sessions = sorted(
+        plan.sessions,
+        key=lambda x: weekday_order.index(x.day_of_week.value) if x.day_of_week.value in weekday_order else 99
+    )
+
+    for s in sorted_sessions:
+        exercises = []
+        warmup = []
+        cooldown = []
+
+        for we in sorted(s.exercises, key=lambda x: x.order):
+            mapped_ex = {
+                "id": str(we.id),
+                "name": we.exercise.name,
+                "muscle_group": we.exercise.muscle_groups[0] if we.exercise.muscle_groups else "Full Body",
+                "equipment": we.exercise.equipment_needed[0] if we.exercise.equipment_needed else "Bodyweight",
+                "sets": we.sets,
+                "reps": we.reps or "10",
+                "rest_seconds": we.rest_seconds,
+                "difficulty": we.exercise.difficulty or "medium",
+                "instructions": we.exercise.instructions or "",
+            }
+            if we.is_warmup:
+                warmup.append(mapped_ex)
+            elif we.is_cooldown:
+                cooldown.append(mapped_ex)
+            else:
+                exercises.append(mapped_ex)
+
+        sessions_list.append({
+            "id": str(s.id),
+            "date": s.day_of_week.value.capitalize(),
+            "title": s.session_name,
+            "focus": s.focus_area or "strength",
+            "estimated_minutes": s.estimated_duration_minutes or 45,
+            "calories_burn": int(s.estimated_duration_minutes * 6) if s.estimated_duration_minutes else 250,
+            "exercises": exercises,
+            "warmup": warmup,
+            "cooldown": cooldown,
+            "completed": str(s.id) in completed_session_ids
+        })
+
+    return sessions_list
