@@ -18,3 +18,31 @@ convention = {
 }
 
 metadata = MetaData(naming_convention=convention)
+
+
+class Base(DeclarativeBase):
+    metadata = metadata
+
+
+# Async engine (single instance with connection pooling and pre-ping)
+engine = create_async_engine(
+    settings.DATABASE_URL,
+    pool_size=settings.DB_POOL_SIZE,
+    max_overflow=settings.DB_MAX_OVERFLOW,
+    echo=settings.DEBUG,
+    future=True,
+    pool_pre_ping=True,
+    connect_args={
+        "timeout": 60,
+        "statement_cache_size": 0,
+        "ssl": "require",
+    }
+)
+
+AsyncSessionLocal = async_sessionmaker(
+    engine,
+    class_=AsyncSession,
+    expire_on_commit=False,
+    autocommit=False,
+    autoflush=False,
+)
