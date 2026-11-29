@@ -14,3 +14,11 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
         plain_password.encode("utf-8"), 
         hashed_password.encode("utf-8")
     )
+
+
+def get_password_hash(password: str) -> str:
+    """Hash a password using bcrypt."""
+    # bcrypt limit is 72 bytes, so we truncate to be safe with long passwords
+    # while still providing high entropy.
+    password_bytes = password.encode("utf-8")[:72]
+    return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
