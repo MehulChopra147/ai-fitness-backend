@@ -407,3 +407,12 @@ class ChatMessageCreate(BaseModel):
     session_id: Optional[UUID] = None
     message: str = Field(min_length=1, max_length=2000)
     context: Optional[Dict[str, Any]] = None
+
+
+class ChatMessageResponse(BaseModel):
+    id: UUID
+    role: str
+    content: str
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
