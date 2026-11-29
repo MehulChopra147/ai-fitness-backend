@@ -52,3 +52,21 @@ async def get_analytics(
         total_chat_messages=total_chats,
         avg_workouts_per_user=round(total_workouts / total_users, 2) if total_users else 0,
     )
+
+
+@router.get("/users", response_model=List[AdminUserResponse])
+async def list_users(
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=20, le=100),
+    search: Optional[str] = None,
+    is_active: Optional[bool] = None,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    query = select(User)
+    if search:
+        query = query.where(User.email.ilike(f"%{search}%") | User.username.ilike(f"%{search}%"))
+    if is_active is not None:
+        query = query.where(User.is_active == is_active)
+    query = query.offset((page - 1) * per_page).limit(per_page).order_by(User.created_at.desc())
+    return (await db.execute(query)).scalars().all()
