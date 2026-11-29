@@ -59,3 +59,84 @@ async def _get_active_plan(user_id, db):
         .order_by(WorkoutPlan.created_at.desc())
     )
     return result.scalar_one_or_none()
+
+
+@router.post("/generate", response_model=WorkoutPlanResponse)
+async def generate_workout_plan(
+    payload: WorkoutGenerateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=400, detail="Complete onboarding first.")
+
+    ai_data = await ai_service.generate_workout_plan(
+        user_profile=_profile_to_dict(profile),
+        weeks=payload.weeks,
+        focus_areas=payload.focus_areas,
+    )
+
+    # Deactivate old plans
+    for old in (await db.execute(
+        select(WorkoutPlan).where(WorkoutPlan.user_id == current_user.id, WorkoutPlan.is_active == True)
+    )).scalars():
+        old.is_active = False
+
+    plan = WorkoutPlan(
+        user_id=current_user.id,
+        name=payload.plan_name or ai_data.get("plan_name", "My Workout Plan"),
+        description=ai_data.get("description"),
+        plan_type="weekly",
+        week_number=1,
+        ai_generated=True,
+    )
+    db.add(plan)
+    await db.flush()
+
+    first_week = ai_data.get("weeks", [{}])[0]
+    for session_data in first_week.get("sessions", []):
+        session = WorkoutSession(
+            plan_id=plan.id,
+            day_of_week=session_data.get("day_of_week", "monday"),
+            session_name=session_data.get("session_name", "Workout"),
+            focus_area=session_data.get("focus_area"),
+            estimated_duration_minutes=session_data.get("estimated_duration_minutes", 45),
+            warmup_notes=session_data.get("warmup_notes"),
+            cooldown_notes=session_data.get("cooldown_notes"),
+            is_rest_day=session_data.get("is_rest_day", False),
+        )
+        db.add(session)
+        await db.flush()
+
+        for i, ex_data in enumerate(session_data.get("exercises", [])):
+            ex_result = await db.execute(select(Exercise).where(Exercise.name == ex_data.get("name")))
+            exercise = ex_result.scalar_one_or_none()
+            if not exercise:
+                exercise = Exercise(
+                    name=ex_data.get("name", "Unknown"),
+                    category=ex_data.get("category", "strength"),
+                    muscle_groups=ex_data.get("muscle_groups", []),
+                    equipment_needed=ex_data.get("equipment_needed", []),
+                    difficulty=ex_data.get("difficulty", "beginner"),
+                    instructions=ex_data.get("instructions"),
+                    is_home_friendly=len(ex_data.get("equipment_needed", [])) == 0,
+                )
+                db.add(exercise)
+                await db.flush()
+
+            db.add(WorkoutExercise(
+                session_id=session.id,
+                exercise_id=exercise.id,
+                sets=ex_data.get("sets", 3),
+                reps=str(ex_data.get("reps", "10")),
+                rest_seconds=ex_data.get("rest_seconds", 60),
+                notes=ex_data.get("progressive_note"),
+                order=i,
+                is_warmup=ex_data.get("is_warmup", False),
+                is_cooldown=ex_data.get("is_cooldown", False),
+            ))
+
+    await db.commit()
+    return await _get_active_plan(current_user.id, db)
