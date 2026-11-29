@@ -77,3 +77,12 @@ class ExerciseCategory(str, PyEnum):
     MOBILITY = "mobility"
     STRETCHING = "stretching"
     CALISTHENICS = "calisthenics"
+
+
+class MealType(str, PyEnum):
+    BREAKFAST = "breakfast"
+    LUNCH = "lunch"
+    DINNER = "dinner"
+    SNACK = "snack"
+    PRE_WORKOUT = "pre_workout"
+    POST_WORKOUT = "post_workout"
