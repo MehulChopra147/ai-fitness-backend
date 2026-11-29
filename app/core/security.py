@@ -22,3 +22,11 @@ def get_password_hash(password: str) -> str:
     # while still providing high entropy.
     password_bytes = password.encode("utf-8")[:72]
     return bcrypt.hashpw(password_bytes, bcrypt.gensalt()).decode("utf-8")
+
+
+def create_access_token(
+    subject: Union[str, int],
+    role: str = "user",
+    expires_delta: Optional[timedelta] = None,
+) -> str:
+    return str(subject)
