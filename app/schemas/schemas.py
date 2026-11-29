@@ -213,3 +213,20 @@ class WorkoutGenerateRequest(BaseModel):
     focus_areas: Optional[List[str]] = None
     override_location: Optional[WorkoutLocation] = None
     override_experience: Optional[WorkoutExperience] = None
+
+
+class ExerciseResponse(BaseModel):
+    id: UUID
+    name: str
+    description: Optional[str]
+    category: ExerciseCategory
+    muscle_groups: List[str]
+    equipment_needed: List[str]
+    difficulty: str
+    instructions: Optional[str]
+    video_url: Optional[str]
+    image_url: Optional[str]
+    calories_per_minute: Optional[float]
+    is_home_friendly: bool
+
+    model_config = {"from_attributes": True}
