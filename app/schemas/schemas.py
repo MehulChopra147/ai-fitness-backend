@@ -1,0 +1,14 @@
+"""
+Pydantic v2 schemas for all API endpoints.
+Organized by domain: Auth, User, Workout, Diet, Progress, Chat, Schedule, Admin.
+"""
+
+from datetime import datetime
+from typing import Optional, List, Any, Dict
+from uuid import UUID
+from pydantic import BaseModel, EmailStr, field_validator, model_validator, Field
+
+from app.models.models import (
+    UserRole, Gender, FitnessGoal, ActivityLevel, DietType,
+    WorkoutExperience, WorkoutLocation, ExerciseCategory, MealType, DayOfWeek
+)
