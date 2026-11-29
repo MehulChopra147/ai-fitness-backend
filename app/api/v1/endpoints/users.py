@@ -101,3 +101,21 @@ async def update_profile(
     await db.refresh(profile)
     await redis_service.invalidate_user_cache(str(current_user.id))
     return profile
+
+
+@router.get("/preferences", response_model=dict)
+async def get_preferences(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return user preferences for frontend settings page."""
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none()
+    return {
+        "diet_type": profile.diet_type.value if profile and profile.diet_type else None,
+        "workout_location": profile.workout_location.value if profile and profile.workout_location else None,
+        "workout_days_per_week": profile.workout_days_per_week if profile else None,
+        "wake_up_time": profile.wake_up_time if profile else None,
+        "sleep_time": profile.sleep_time if profile else None,
+        "notifications_enabled": True,
+    }
