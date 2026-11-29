@@ -142,3 +142,18 @@ async def get_session(
         select(ChatMessage).where(ChatMessage.session_id == session_id).order_by(ChatMessage.created_at.asc())
     )
     return result.scalars().all()
+
+
+@router.get("/suggestions", response_model=List[str])
+async def get_suggestions(current_user: User = Depends(get_current_user)):
+    """Suggested prompts for the chat UI."""
+    return [
+        "Give me a home workout for today",
+        "What should I eat after my workout?",
+        "How much protein do I need daily?",
+        "I missed my workout, what should I do?",
+        "Give me a 500-calorie breakfast idea",
+        "How can I improve my sleep quality?",
+        "Create a high-protein vegetarian meal",
+        "What's the best time to work out for fat loss?",
+    ]
