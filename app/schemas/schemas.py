@@ -260,3 +260,19 @@ class WorkoutSessionResponse(BaseModel):
     exercises: List[WorkoutExerciseResponse] = []
 
     model_config = {"from_attributes": True}
+
+
+class WorkoutPlanResponse(BaseModel):
+    id: UUID
+    name: str
+    description: Optional[str]
+    plan_type: str
+    week_number: Optional[int]
+    ai_generated: bool
+    is_active: bool
+    start_date: Optional[datetime]
+    end_date: Optional[datetime]
+    sessions: List[WorkoutSessionResponse] = []
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
