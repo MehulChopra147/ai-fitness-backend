@@ -63,3 +63,33 @@ class TokenResponse(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     expires_in: int  # seconds
+
+
+class UserAuthResponse(BaseModel):
+    id: UUID
+    email: EmailStr
+    name: Optional[str] = None
+    role: UserRole
+    avatar_url: Optional[str] = None
+    onboarded: bool
+
+    model_config = {"from_attributes": True}
+
+    @model_validator(mode="before")
+    @classmethod
+    def populate_fields(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            data = data.copy()
+            data["name"] = data.get("full_name") or data.get("username") or ""
+            data["onboarded"] = data.get("is_onboarded") or False
+        else:
+            # It's an ORM object
+            return {
+                "id": getattr(data, "id"),
+                "email": getattr(data, "email"),
+                "name": getattr(data, "full_name", None) or getattr(data, "username", ""),
+                "role": getattr(data, "role"),
+                "avatar_url": getattr(data, "avatar_url", None),
+                "onboarded": getattr(data, "is_onboarded", False)
+            }
+        return data
