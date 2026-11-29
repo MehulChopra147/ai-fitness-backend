@@ -112,3 +112,12 @@ async def refresh_token(payload: RefreshTokenRequest, db: AsyncSession = Depends
         refresh_token=new_refresh,
         expires_in=settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
     )
+
+
+@router.post("/logout", response_model=BaseResponse)
+async def logout(
+    payload: RefreshTokenRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return BaseResponse(message="Logged out successfully")
