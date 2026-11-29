@@ -81,3 +81,16 @@ async def toggle_user(user_id: UUID, db: AsyncSession = Depends(get_db), _: User
     user.is_active = not user.is_active
     await db.commit()
     return BaseResponse(message=f"User {'activated' if user.is_active else 'deactivated'}")
+
+
+@router.get("/workouts", response_model=List[dict])
+async def list_all_workouts(
+    page: int = Query(default=1, ge=1),
+    per_page: int = Query(default=20, le=100),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    result = await db.execute(
+        select(WorkoutPlan).offset((page - 1) * per_page).limit(per_page).order_by(WorkoutPlan.created_at.desc())
+    )
+    return [{"id": str(p.id), "name": p.name, "user_id": str(p.user_id), "created_at": p.created_at.isoformat()} for p in result.scalars().all()]
