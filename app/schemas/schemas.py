@@ -433,3 +433,14 @@ class ChatResponse(BaseModel):
     message: ChatMessageResponse
     reply: ChatMessageResponse
     suggested_prompts: Optional[List[str]] = None
+
+
+# ═══════════════════ SCHEDULE ═══════════════════
+
+class ScheduleGenerateRequest(BaseModel):
+    schedule_name: Optional[str] = None
+    week_start_date: Optional[datetime] = None
+    include_workouts: bool = True
+    include_meals: bool = True
+    include_hydration: bool = True
+    include_sleep: bool = True
