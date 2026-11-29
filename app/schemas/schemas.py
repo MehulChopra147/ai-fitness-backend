@@ -19,3 +19,10 @@ from app.models.models import (
 class BaseResponse(BaseModel):
     message: str = "Success"
     success: bool = True
+
+
+class PaginationMeta(BaseModel):
+    page: int
+    per_page: int
+    total: int
+    total_pages: int
