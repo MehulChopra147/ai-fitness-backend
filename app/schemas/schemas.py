@@ -377,3 +377,11 @@ class ProgressLogCreate(BaseModel):
     workout_completed: bool = False
     workout_duration_minutes: Optional[int] = None
     notes: Optional[str] = None
+
+
+class ProgressLogResponse(ProgressLogCreate):
+    id: UUID
+    user_id: UUID
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
