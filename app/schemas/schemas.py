@@ -329,3 +329,20 @@ class MealResponse(BaseModel):
     instructions: Optional[str]
 
     model_config = {"from_attributes": True}
+
+
+class DietPlanResponse(BaseModel):
+    id: UUID
+    name: str
+    total_calories: int
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    ai_generated: bool
+    is_active: bool
+    start_date: Optional[datetime]
+    end_date: Optional[datetime]
+    meals: List[MealResponse] = []
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
