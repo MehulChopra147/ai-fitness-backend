@@ -276,3 +276,12 @@ class WorkoutPlanResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class WorkoutLogRequest(BaseModel):
+    session_id: Optional[UUID] = None  # Already in URL path, optional in body
+    duration_minutes: Optional[int] = None
+    calories_burned: Optional[float] = None
+    rating: Optional[int] = Field(default=None, ge=1, le=5)
+    notes: Optional[str] = None
+    exercises_data: Optional[Dict[str, Any]] = None
