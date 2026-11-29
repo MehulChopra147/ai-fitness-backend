@@ -30,3 +30,63 @@ async def _get_active_schedule(user_id, db):
         .order_by(Schedule.created_at.desc())
     )
     return result.scalar_one_or_none()
+
+
+@router.post("/generate", response_model=ScheduleResponse)
+async def generate_schedule(
+    payload: ScheduleGenerateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = profile_result.scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=400, detail="Complete onboarding first.")
+
+    profile_dict = {
+        "fitness_goal": profile.fitness_goal.value if profile.fitness_goal else None,
+        "workout_location": profile.workout_location.value if profile.workout_location else None,
+        "workout_days_per_week": profile.workout_days_per_week or 4,
+        "workout_duration_minutes": profile.workout_duration_minutes or 45,
+        "diet_type": profile.diet_type.value if profile.diet_type else None,
+        "wake_up_time": profile.wake_up_time or "06:30",
+        "sleep_time": profile.sleep_time or "22:30",
+        "work_start_time": profile.work_start_time or "09:00",
+        "work_end_time": profile.work_end_time or "18:00",
+        "preferred_workout_time": profile.preferred_workout_time or "06:30",
+    }
+
+    ai_data = await ai_service.generate_schedule(profile_dict)
+
+    for old in (await db.execute(
+        select(Schedule).where(Schedule.user_id == current_user.id, Schedule.is_active == True)
+    )).scalars():
+        old.is_active = False
+
+    schedule = Schedule(
+        user_id=current_user.id,
+        name=payload.schedule_name or ai_data.get("schedule_name", "My Weekly Schedule"),
+        ai_generated=True,
+        week_start_date=payload.week_start_date,
+    )
+    db.add(schedule)
+    await db.flush()
+
+    for day_data in ai_data.get("days", []):
+        for i, event_data in enumerate(day_data.get("events", [])):
+            db.add(ScheduleEvent(
+                schedule_id=schedule.id,
+                title=event_data.get("title", "Event"),
+                event_type=event_data.get("event_type", "lifestyle"),
+                day_of_week=day_data.get("day_of_week"),
+                start_time=event_data.get("start_time", "09:00"),
+                end_time=event_data.get("end_time"),
+                duration_minutes=event_data.get("duration_minutes"),
+                description=event_data.get("description"),
+                is_reminder=event_data.get("is_reminder", False),
+                color=event_data.get("color", "#4CAF50"),
+                order=event_data.get("order", i),
+            ))
+
+    await db.commit()
+    return await _get_active_schedule(current_user.id, db)
