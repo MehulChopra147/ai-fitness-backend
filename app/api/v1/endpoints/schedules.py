@@ -128,3 +128,38 @@ async def get_today_schedule(
         }
         for e in sorted(events, key=lambda x: x.start_time)
     ]
+
+
+@router.get("/week", response_model=dict)
+async def get_week_schedule(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    schedule = await _get_active_schedule(current_user.id, db)
+    if not schedule:
+        profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+        profile = profile_result.scalar_one_or_none()
+        if profile:
+            from app.services.plan_generation import generate_initial_plans_for_user
+            await generate_initial_plans_for_user(current_user.id, db)
+            schedule = await _get_active_schedule(current_user.id, db)
+            
+    if not schedule:
+        return {"schedule": None, "message": "No active schedule. Generate one first."}
+
+    days = {}
+    for event in schedule.events:
+        day = event.day_of_week.value
+        if day not in days:
+            days[day] = []
+        days[day].append({
+            "id": str(event.id),
+            "title": event.title,
+            "event_type": event.event_type,
+            "start_time": event.start_time,
+            "end_time": event.end_time,
+            "color": event.color,
+            "is_completed": event.is_completed,
+        })
+
+    return {"schedule_id": str(schedule.id), "schedule_name": schedule.name, "days": days}
