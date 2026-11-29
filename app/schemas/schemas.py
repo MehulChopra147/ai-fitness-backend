@@ -314,3 +314,18 @@ class FoodItemResponse(BaseModel):
     allergens: List[str]
 
     model_config = {"from_attributes": True}
+
+
+class MealResponse(BaseModel):
+    id: UUID
+    meal_type: MealType
+    name: str
+    suggested_time: Optional[str]
+    total_calories: int
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    day_of_week: Optional[DayOfWeek]
+    instructions: Optional[str]
+
+    model_config = {"from_attributes": True}
