@@ -37,3 +37,11 @@ class FitnessGoal(str, PyEnum):
     FAT_LOSS = "fat_loss"
     MAINTENANCE = "maintenance"
     ATHLETIC_PERFORMANCE = "athletic_performance"
+
+
+class ActivityLevel(str, PyEnum):
+    SEDENTARY = "sedentary"
+    LIGHTLY_ACTIVE = "lightly_active"
+    MODERATELY_ACTIVE = "moderately_active"
+    VERY_ACTIVE = "very_active"
+    EXTREMELY_ACTIVE = "extremely_active"
