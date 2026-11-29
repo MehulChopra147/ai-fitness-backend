@@ -23,3 +23,16 @@ from app.services.ai_service import ai_service
 from app.utils.file_upload import upload_file
 
 router = APIRouter(prefix="/progress", tags=["Progress"])
+
+
+@router.post("/log", response_model=ProgressLogResponse, status_code=201)
+async def log_progress(
+    payload: ProgressLogCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    log = ProgressLog(user_id=current_user.id, **payload.model_dump(exclude_unset=True))
+    db.add(log)
+    await db.commit()
+    await db.refresh(log)
+    return log
