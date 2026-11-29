@@ -205,3 +205,25 @@ class UserProfile(Base, TimestampMixin):
     tdee: Mapped[Optional[float]] = mapped_column(Float)
 
     user: Mapped["User"] = relationship(back_populates="profile")
+
+
+# ─────────────────── EXERCISE DATABASE ───────────────────
+
+class Exercise(Base, TimestampMixin):
+    __tablename__ = "exercises"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name: Mapped[str] = mapped_column(String(200), nullable=False, index=True)
+    description: Mapped[Optional[str]] = mapped_column(Text)
+    category: Mapped[ExerciseCategory] = mapped_column(Enum(ExerciseCategory), nullable=False)
+    muscle_groups: Mapped[List] = mapped_column(JSON, default=list)
+    equipment_needed: Mapped[List] = mapped_column(JSON, default=list)
+    difficulty: Mapped[str] = mapped_column(String(20), default="beginner")
+    instructions: Mapped[Optional[str]] = mapped_column(Text)
+    video_url: Mapped[Optional[str]] = mapped_column(String(500))
+    image_url: Mapped[Optional[str]] = mapped_column(String(500))
+    calories_per_minute: Mapped[Optional[float]] = mapped_column(Float)
+    is_home_friendly: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    workout_exercises: Mapped[List["WorkoutExercise"]] = relationship(back_populates="exercise")
