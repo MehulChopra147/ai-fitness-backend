@@ -176,3 +176,16 @@ class UserProfileUpdate(BaseModel):
     work_start_time: Optional[str] = None
     work_end_time: Optional[str] = None
     preferred_workout_time: Optional[str] = None
+
+
+class UserProfileResponse(UserProfileUpdate):
+    id: UUID
+    user_id: UUID
+    bmi: Optional[float] = None
+    bmr: Optional[float] = None
+    tdee: Optional[float] = None
+    daily_calorie_target: Optional[int] = None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
