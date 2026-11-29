@@ -86,3 +86,13 @@ class MealType(str, PyEnum):
     SNACK = "snack"
     PRE_WORKOUT = "pre_workout"
     POST_WORKOUT = "post_workout"
+
+
+class DayOfWeek(str, PyEnum):
+    MONDAY = "monday"
+    TUESDAY = "tuesday"
+    WEDNESDAY = "wednesday"
+    THURSDAY = "thursday"
+    FRIDAY = "friday"
+    SATURDAY = "saturday"
+    SUNDAY = "sunday"
