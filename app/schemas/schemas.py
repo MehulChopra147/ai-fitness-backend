@@ -246,3 +246,17 @@ class WorkoutExerciseResponse(BaseModel):
     is_cooldown: bool
 
     model_config = {"from_attributes": True}
+
+
+class WorkoutSessionResponse(BaseModel):
+    id: UUID
+    day_of_week: DayOfWeek
+    session_name: str
+    focus_area: Optional[str]
+    estimated_duration_minutes: int
+    warmup_notes: Optional[str]
+    cooldown_notes: Optional[str]
+    is_rest_day: bool
+    exercises: List[WorkoutExerciseResponse] = []
+
+    model_config = {"from_attributes": True}
