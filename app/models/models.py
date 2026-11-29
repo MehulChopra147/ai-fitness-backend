@@ -465,3 +465,19 @@ class ChatMessage(Base, TimestampMixin):
     extra_data: Mapped[Optional[dict]] = mapped_column("metadata", JSON)
 
     session: Mapped["ChatSession"] = relationship(back_populates="messages")
+
+
+# ─────────────────── SCHEDULE ───────────────────
+
+class Schedule(Base, TimestampMixin):
+    __tablename__ = "schedules"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    ai_generated: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    week_start_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
+
+    user: Mapped["User"] = relationship(back_populates="schedules")
+    events: Mapped[List["ScheduleEvent"]] = relationship(back_populates="schedule", cascade="all, delete-orphan")
