@@ -172,3 +172,29 @@ async def get_photos(
         }
         for p in result.scalars().all()
     ]
+
+
+@router.post("/photos/upload", response_model=BaseResponse)
+async def upload_photo(
+    photo_type: str = "front",
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    allowed = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed:
+        raise HTTPException(status_code=400, detail="Only JPG/PNG/WebP allowed")
+    content = await file.read()
+    if len(content) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Max 10MB")
+
+    url = await upload_file(content, f"progress/{current_user.id}/{photo_type}_{file.filename}", file.content_type)
+
+    # Create a log entry if needed, then attach photo
+    log = ProgressLog(user_id=current_user.id)
+    db.add(log)
+    await db.flush()
+
+    db.add(ProgressPhoto(progress_log_id=log.id, user_id=current_user.id, photo_url=url, photo_type=photo_type))
+    await db.commit()
+    return BaseResponse(message=f"Photo uploaded: {url}")
