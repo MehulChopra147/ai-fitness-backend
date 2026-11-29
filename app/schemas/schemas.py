@@ -426,3 +426,10 @@ class ChatSessionResponse(BaseModel):
     message_count: Optional[int] = 0
 
     model_config = {"from_attributes": True}
+
+
+class ChatResponse(BaseModel):
+    session_id: UUID
+    message: ChatMessageResponse
+    reply: ChatMessageResponse
+    suggested_prompts: Optional[List[str]] = None
