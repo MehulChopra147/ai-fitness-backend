@@ -352,3 +352,28 @@ class GroceryListResponse(BaseModel):
     items: List[Dict[str, Any]]
     total_estimated_cost: Optional[float] = None
     generated_for_days: int
+
+
+# ═══════════════════ PROGRESS ═══════════════════
+
+class ProgressLogCreate(BaseModel):
+    log_date: Optional[datetime] = None
+    weight_kg: Optional[float] = Field(default=None, ge=20, le=500)
+    body_fat_percentage: Optional[float] = Field(default=None, ge=1, le=70)
+    chest_cm: Optional[float] = None
+    waist_cm: Optional[float] = None
+    hips_cm: Optional[float] = None
+    bicep_cm: Optional[float] = None
+    thigh_cm: Optional[float] = None
+    steps: Optional[int] = Field(default=None, ge=0)
+    calories_consumed: Optional[int] = Field(default=None, ge=0)
+    calories_burned: Optional[int] = Field(default=None, ge=0)
+    water_intake_ml: Optional[int] = Field(default=None, ge=0)
+    sleep_hours: Optional[float] = Field(default=None, ge=0, le=24)
+    sleep_quality: Optional[int] = Field(default=None, ge=1, le=5)
+    mood: Optional[int] = Field(default=None, ge=1, le=5)
+    energy_level: Optional[int] = Field(default=None, ge=1, le=5)
+    stress_level: Optional[int] = Field(default=None, ge=1, le=5)
+    workout_completed: bool = False
+    workout_duration_minutes: Optional[int] = None
+    notes: Optional[str] = None
