@@ -155,3 +155,53 @@ class RefreshToken(Base, TimestampMixin):
     is_revoked: Mapped[bool] = mapped_column(Boolean, default=False)
 
     user: Mapped["User"] = relationship(back_populates="refresh_tokens")
+
+
+# ─────────────────── USER PROFILE ───────────────────
+
+class UserProfile(Base, TimestampMixin):
+    __tablename__ = "user_profiles"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+
+    # Demographics
+    age: Mapped[Optional[int]] = mapped_column(Integer)
+    gender: Mapped[Optional[Gender]] = mapped_column(Enum(Gender))
+    height_cm: Mapped[Optional[float]] = mapped_column(Float)
+    weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+    target_weight_kg: Mapped[Optional[float]] = mapped_column(Float)
+
+    # Fitness Profile
+    fitness_goal: Mapped[Optional[FitnessGoal]] = mapped_column(Enum(FitnessGoal))
+    activity_level: Mapped[Optional[ActivityLevel]] = mapped_column(Enum(ActivityLevel))
+    workout_experience: Mapped[Optional[WorkoutExperience]] = mapped_column(Enum(WorkoutExperience))
+    workout_location: Mapped[Optional[WorkoutLocation]] = mapped_column(Enum(WorkoutLocation))
+    available_equipment: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+    workout_days_per_week: Mapped[Optional[int]] = mapped_column(Integer)
+    workout_duration_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+
+    # Diet Profile
+    diet_type: Mapped[Optional[DietType]] = mapped_column(Enum(DietType))
+    allergies: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+    dietary_restrictions: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+    daily_calorie_target: Mapped[Optional[int]] = mapped_column(Integer)
+
+    # Health
+    medical_conditions: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+    injuries: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+    medications: Mapped[Optional[List]] = mapped_column(JSON, default=list)
+
+    # Schedule Preferences
+    wake_up_time: Mapped[Optional[str]] = mapped_column(String(10))
+    sleep_time: Mapped[Optional[str]] = mapped_column(String(10))
+    work_start_time: Mapped[Optional[str]] = mapped_column(String(10))
+    work_end_time: Mapped[Optional[str]] = mapped_column(String(10))
+    preferred_workout_time: Mapped[Optional[str]] = mapped_column(String(10))
+
+    # Calculated fields (updated by AI)
+    bmi: Mapped[Optional[float]] = mapped_column(Float)
+    bmr: Mapped[Optional[float]] = mapped_column(Float)
+    tdee: Mapped[Optional[float]] = mapped_column(Float)
+
+    user: Mapped["User"] = relationship(back_populates="profile")
