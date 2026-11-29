@@ -46,3 +46,20 @@ AsyncSessionLocal = async_sessionmaker(
     autocommit=False,
     autoflush=False,
 )
+
+
+async def get_db() -> AsyncSession:
+    """
+    Dependency: yields an async database session.
+    Endpoints are responsible for calling db.commit() themselves.
+    On unhandled exceptions the session is rolled back automatically.
+    """
+    async with AsyncSessionLocal() as session:
+        try:
+            yield session
+        except Exception as e:
+            await session.rollback()
+            logger.error(f"Database session rollback due to: {e}")
+            raise
+        finally:
+            await session.close()
