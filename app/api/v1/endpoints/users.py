@@ -119,3 +119,21 @@ async def get_preferences(
         "sleep_time": profile.sleep_time if profile else None,
         "notifications_enabled": True,
     }
+
+
+@router.post("/avatar", response_model=BaseResponse)
+async def upload_avatar(
+    file: UploadFile = File(...),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    allowed = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed:
+        raise HTTPException(status_code=400, detail="Only JPG/PNG/WebP allowed")
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Max 5MB")
+    url = await upload_file(content, f"avatars/{current_user.id}/{file.filename}", file.content_type)
+    current_user.avatar_url = url
+    await db.commit()
+    return BaseResponse(message=f"Avatar updated: {url}")
