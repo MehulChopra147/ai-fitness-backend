@@ -291,3 +291,19 @@ class WorkoutExercise(Base):
 
     session: Mapped["WorkoutSession"] = relationship(back_populates="exercises")
     exercise: Mapped["Exercise"] = relationship(back_populates="workout_exercises")
+
+
+class WorkoutCompletionLog(Base, TimestampMixin):
+    __tablename__ = "workout_completion_logs"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workout_sessions.id"), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    duration_minutes: Mapped[Optional[int]] = mapped_column(Integer)
+    calories_burned: Mapped[Optional[float]] = mapped_column(Float)
+    rating: Mapped[Optional[int]] = mapped_column(Integer)  # 1-5
+    notes: Mapped[Optional[str]] = mapped_column(Text)
+    exercises_data: Mapped[Optional[dict]] = mapped_column(JSON)
+
+    session: Mapped["WorkoutSession"] = relationship(back_populates="completion_logs")
