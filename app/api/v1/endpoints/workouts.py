@@ -140,3 +140,95 @@ async def generate_workout_plan(
 
     await db.commit()
     return await _get_active_plan(current_user.id, db)
+
+
+@router.get("/today", response_model=dict)
+async def get_today_workout(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Return today's workout session from the active plan."""
+    import calendar
+    today = calendar.day_name[datetime.now().weekday()].lower()
+    plan = await _get_active_plan(current_user.id, db)
+    if not plan:
+        profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+        profile = profile_result.scalar_one_or_none()
+        if profile:
+            from app.services.plan_generation import generate_initial_plans_for_user
+            await generate_initial_plans_for_user(current_user.id, db)
+            plan = await _get_active_plan(current_user.id, db)
+            
+    if not plan:
+        return {
+            "id": "none",
+            "date": "Today",
+            "title": "Rest Day",
+            "focus": "recovery",
+            "estimated_minutes": 0,
+            "calories_burn": 0,
+            "exercises": [],
+            "warmup": [],
+            "cooldown": [],
+            "completed": False
+        }
+
+    session = next((s for s in plan.sessions if s.day_of_week.value == today), None)
+    if not session or session.is_rest_day:
+        return {
+            "id": str(session.id) if session else "rest",
+            "date": "Today",
+            "title": "Rest Day" if not session else session.session_name,
+            "focus": "recovery" if not session else session.focus_area or "recovery",
+            "estimated_minutes": 0,
+            "calories_burn": 0,
+            "exercises": [],
+            "warmup": [],
+            "cooldown": [],
+            "completed": False
+        }
+
+    # Check if completed today
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    comp_result = await db.execute(
+        select(WorkoutCompletionLog)
+        .where(WorkoutCompletionLog.session_id == session.id, WorkoutCompletionLog.completed_at >= today_start)
+    )
+    completed = bool(comp_result.scalar_one_or_none())
+
+    # Map exercises
+    exercises = []
+    warmup = []
+    cooldown = []
+
+    for we in sorted(session.exercises, key=lambda x: x.order):
+        mapped_ex = {
+            "id": str(we.id),
+            "name": we.exercise.name,
+            "muscle_group": we.exercise.muscle_groups[0] if we.exercise.muscle_groups else "Full Body",
+            "equipment": we.exercise.equipment_needed[0] if we.exercise.equipment_needed else "Bodyweight",
+            "sets": we.sets,
+            "reps": we.reps or "10",
+            "rest_seconds": we.rest_seconds,
+            "difficulty": we.exercise.difficulty or "medium",
+            "instructions": we.exercise.instructions or "",
+        }
+        if we.is_warmup:
+            warmup.append(mapped_ex)
+        elif we.is_cooldown:
+            cooldown.append(mapped_ex)
+        else:
+            exercises.append(mapped_ex)
+
+    return {
+        "id": str(session.id),
+        "date": "Today",
+        "title": session.session_name,
+        "focus": session.focus_area or "strength",
+        "estimated_minutes": session.estimated_duration_minutes or 45,
+        "calories_burn": int(session.estimated_duration_minutes * 6) if session.estimated_duration_minutes else 250,
+        "exercises": exercises,
+        "warmup": warmup,
+        "cooldown": cooldown,
+        "completed": completed
+    }
