@@ -121,3 +121,14 @@ async def logout(
     db: AsyncSession = Depends(get_db),
 ):
     return BaseResponse(message="Logged out successfully")
+
+
+@router.post("/forgot-password", response_model=BaseResponse)
+async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+    result = await db.execute(select(User).where(User.email == payload.email))
+    user = result.scalar_one_or_none()
+    if user:
+        token = create_password_reset_token(payload.email)
+        await redis_service.set(f"password_reset:{payload.email}", token, ttl=3600)
+        logger.info(f"Password reset token for {payload.email}: {token[:20]}...")
+    return BaseResponse(message="If this email is registered, a reset link has been sent.")
