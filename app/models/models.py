@@ -55,3 +55,9 @@ class DietType(str, PyEnum):
     KETO = "keto"
     PALEO = "paleo"
     MEDITERRANEAN = "mediterranean"
+
+
+class WorkoutExperience(str, PyEnum):
+    BEGINNER = "beginner"
+    INTERMEDIATE = "intermediate"
+    ADVANCED = "advanced"
