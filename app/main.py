@@ -157,3 +157,14 @@ async def root():
         "docs": "/docs",
         "version": settings.APP_VERSION,
     }
+
+
+# ─── GLOBAL EXCEPTION HANDLER ───
+
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    logger.error(f"Unhandled exception: {exc} | Path: {request.url.path}")
+    return JSONResponse(
+        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+        content={"detail": "Internal server error", "success": False},
+    )
