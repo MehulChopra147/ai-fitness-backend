@@ -23,3 +23,78 @@ from app.services.ai_service import ai_service
 from loguru import logger
 
 router = APIRouter(prefix="/chat", tags=["AI Chat"])
+
+
+@router.post("/message", response_model=ChatResponse)
+async def send_message(
+    payload: ChatMessageCreate,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    # Get or create session
+    if payload.session_id:
+        result = await db.execute(
+            select(ChatSession).where(ChatSession.id == payload.session_id, ChatSession.user_id == current_user.id)
+        )
+        session = result.scalar_one_or_none()
+        if not session:
+            # Create session with the client-provided UUID
+            title = payload.message[:50] + ("..." if len(payload.message) > 50 else "")
+            session = ChatSession(id=payload.session_id, user_id=current_user.id, title=title)
+            db.add(session)
+            await db.flush()
+    else:
+        title = payload.message[:50] + ("..." if len(payload.message) > 50 else "")
+        session = ChatSession(user_id=current_user.id, title=title)
+        db.add(session)
+        await db.flush()
+
+    # Load history
+    result = await db.execute(
+        select(ChatMessage).where(ChatMessage.session_id == session.id).order_by(ChatMessage.created_at.asc())
+    )
+    history = [{"role": m.role, "content": m.content} for m in result.scalars().all()]
+
+    # Get profile
+    profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = profile_result.scalar_one_or_none()
+    profile_dict = {}
+    if profile:
+        profile_dict = {
+            "age": profile.age,
+            "fitness_goal": profile.fitness_goal.value if profile.fitness_goal else None,
+            "diet_type": profile.diet_type.value if profile.diet_type else None,
+            "workout_experience": profile.workout_experience.value if profile.workout_experience else None,
+            "weight_kg": profile.weight_kg,
+            "allergies": profile.allergies or [],
+        }
+
+    # Save user message
+    user_msg = ChatMessage(session_id=session.id, role="user", content=payload.message)
+    db.add(user_msg)
+    await db.flush()
+
+    # Get AI response
+    ai_response = await ai_service.chat(
+        user_message=payload.message,
+        conversation_history=history,
+        user_profile=profile_dict,
+    )
+
+    ai_msg = ChatMessage(
+        session_id=session.id,
+        role="assistant",
+        content=ai_response["reply"],
+        tokens_used=ai_response.get("tokens_used"),
+    )
+    db.add(ai_msg)
+    await db.commit()
+    await db.refresh(user_msg)
+    await db.refresh(ai_msg)
+
+    return ChatResponse(
+        session_id=session.id,
+        message=ChatMessageResponse.model_validate(user_msg),
+        reply=ChatMessageResponse.model_validate(ai_msg),
+        suggested_prompts=ai_response.get("suggested_prompts"),
+    )
