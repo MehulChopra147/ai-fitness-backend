@@ -473,3 +473,12 @@ class ScheduleResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ScheduleEventUpdate(BaseModel):
+    title: Optional[str] = None
+    start_time: Optional[str] = None
+    end_time: Optional[str] = None
+    day_of_week: Optional[DayOfWeek] = None
+    is_completed: Optional[bool] = None
+    description: Optional[str] = None
