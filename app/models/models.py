@@ -61,3 +61,9 @@ class WorkoutExperience(str, PyEnum):
     BEGINNER = "beginner"
     INTERMEDIATE = "intermediate"
     ADVANCED = "advanced"
+
+
+class WorkoutLocation(str, PyEnum):
+    HOME = "home"
+    GYM = "gym"
+    BOTH = "both"
