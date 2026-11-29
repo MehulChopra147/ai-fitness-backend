@@ -123,3 +123,22 @@ async def get_chat_history(
         )
         for s in sessions
     ]
+
+
+@router.get("/sessions/{session_id}", response_model=List[ChatMessageResponse])
+async def get_session(
+    session_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Get messages for a specific session."""
+    result = await db.execute(
+        select(ChatSession).where(ChatSession.id == session_id, ChatSession.user_id == current_user.id)
+    )
+    if not result.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    result = await db.execute(
+        select(ChatMessage).where(ChatMessage.session_id == session_id).order_by(ChatMessage.created_at.asc())
+    )
+    return result.scalars().all()
