@@ -23,3 +23,32 @@ from app.schemas.schemas import (
 from app.core.dependencies import require_admin
 
 router = APIRouter(prefix="/admin", tags=["Admin"])
+
+
+@router.get("/analytics", response_model=AdminStatsResponse)
+async def get_analytics(
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    now = datetime.now(timezone.utc)
+    today_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    week_start = now - timedelta(days=7)
+
+    total_users = (await db.execute(select(func.count(User.id)))).scalar()
+    active_users = (await db.execute(select(func.count(User.id)).where(User.is_active == True))).scalar()
+    new_today = (await db.execute(select(func.count(User.id)).where(User.created_at >= today_start))).scalar()
+    new_week = (await db.execute(select(func.count(User.id)).where(User.created_at >= week_start))).scalar()
+    total_workouts = (await db.execute(select(func.count(WorkoutPlan.id)))).scalar()
+    total_diets = (await db.execute(select(func.count(DietPlan.id)))).scalar()
+    total_chats = (await db.execute(select(func.count(ChatMessage.id)))).scalar()
+
+    return AdminStatsResponse(
+        total_users=total_users,
+        active_users=active_users,
+        new_users_today=new_today,
+        new_users_this_week=new_week,
+        total_workouts_generated=total_workouts,
+        total_diet_plans_generated=total_diets,
+        total_chat_messages=total_chats,
+        avg_workouts_per_user=round(total_workouts / total_users, 2) if total_users else 0,
+    )
