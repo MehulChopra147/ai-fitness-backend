@@ -116,3 +116,17 @@ async def list_foods(
     if q:
         query = query.where(FoodItem.name.ilike(f"%{q}%"))
     return (await db.execute(query.limit(limit))).scalars().all()
+
+
+@router.post("/notifications", response_model=BaseResponse)
+async def send_notification(
+    title: str,
+    message: str,
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    result = await db.execute(select(User.id).where(User.is_active == True))
+    user_ids = result.scalars().all()
+    db.add_all([Notification(user_id=uid, title=title, message=message, notification_type="announcement") for uid in user_ids])
+    await db.commit()
+    return BaseResponse(message=f"Notification sent to {len(user_ids)} users")
