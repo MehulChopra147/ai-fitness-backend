@@ -198,3 +198,37 @@ async def get_today_meals(
         "meals": mapped_meals,
         "water_target_ml": 2500
     }
+
+
+@router.get("/week", response_model=dict)
+async def get_week_meals(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    plan = await _get_active_plan(current_user.id, db)
+    if not plan:
+        return {"plan": None, "message": "No active diet plan. Generate one first."}
+
+    days = {}
+    for meal in plan.meals:
+        day = meal.day_of_week.value if meal.day_of_week else "monday"
+        if day not in days:
+            days[day] = []
+        days[day].append({
+            "id": str(meal.id),
+            "meal_type": meal.meal_type.value,
+            "name": meal.name,
+            "suggested_time": meal.suggested_time,
+            "total_calories": meal.total_calories,
+            "protein_g": meal.protein_g,
+            "carbs_g": meal.carbs_g,
+            "fat_g": meal.fat_g,
+        })
+
+    return {
+        "plan_id": str(plan.id),
+        "plan_name": plan.name,
+        "total_daily_calories": plan.total_calories,
+        "macros": {"protein_g": plan.protein_g, "carbs_g": plan.carbs_g, "fat_g": plan.fat_g},
+        "days": days,
+    }
