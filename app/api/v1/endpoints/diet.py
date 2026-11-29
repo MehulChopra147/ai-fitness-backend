@@ -232,3 +232,34 @@ async def get_week_meals(
         "macros": {"protein_g": plan.protein_g, "carbs_g": plan.carbs_g, "fat_g": plan.fat_g},
         "days": days,
     }
+
+
+@router.get("/grocery", response_model=dict)
+async def get_grocery_list(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Grocery list from active diet plan."""
+    result = await db.execute(
+        select(DietPlan)
+        .options(selectinload(DietPlan.meals).selectinload(Meal.food_items).selectinload(MealFoodItem.food_item))
+        .where(DietPlan.user_id == current_user.id, DietPlan.is_active == True)
+        .order_by(DietPlan.created_at.desc())
+    )
+    plan = result.scalar_one_or_none()
+    if not plan:
+        return {"items": [], "total_items": 0}
+
+    aggregated: dict = {}
+    for meal in plan.meals:
+        for mfi in meal.food_items:
+            name = mfi.food_item.name
+            if name in aggregated:
+                aggregated[name]["quantity_grams"] += mfi.quantity_grams
+            else:
+                aggregated[name] = {"item": name, "quantity_grams": mfi.quantity_grams, "category": mfi.food_item.category}
+
+    return {
+        "items": [{"name": v["item"], "qty": f"{round(v['quantity_grams'])}g", "category": v["category"]} for v in aggregated.values()],
+        "total_items": len(aggregated),
+    }
