@@ -18,3 +18,39 @@ from app.services.redis_service import redis_service
 from app.utils.file_upload import upload_file
 
 router = APIRouter(prefix="/user", tags=["User Profile"])
+
+
+@router.post("/onboarding", response_model=UserProfileResponse)
+async def complete_onboarding(
+    payload: OnboardingRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none() or UserProfile(user_id=current_user.id)
+    if not profile.id:
+        db.add(profile)
+
+    for field, value in payload.model_dump(exclude_unset=True).items():
+        setattr(profile, field, value)
+
+    if payload.weight_kg and payload.height_cm and payload.age and payload.gender:
+        bmr = ai_service.calculate_bmr(payload.weight_kg, payload.height_cm, payload.age, payload.gender.value)
+        al = payload.activity_level.value if payload.activity_level else "moderately_active"
+        goal = payload.fitness_goal.value if payload.fitness_goal else "maintenance"
+        tdee = ai_service.calculate_tdee(bmr, al)
+        profile.bmr = round(bmr)
+        profile.tdee = round(tdee)
+        profile.bmi = ai_service.calculate_bmi(payload.weight_kg, payload.height_cm)
+        profile.daily_calorie_target = ai_service.calculate_calorie_target(tdee, goal)
+
+    current_user.is_onboarded = True
+    await db.commit()
+    await db.refresh(profile)
+    
+    # Generate initial AI plans (workout, diet, schedule) in parallel
+    from app.services.plan_generation import generate_initial_plans_for_user
+    await generate_initial_plans_for_user(current_user.id, db)
+    
+    await redis_service.invalidate_user_cache(str(current_user.id))
+    return profile
