@@ -34,3 +34,98 @@ async def _get_active_plan(user_id, db):
         .order_by(DietPlan.created_at.desc())
     )
     return result.scalar_one_or_none()
+
+
+@router.post("/generate", response_model=DietPlanResponse)
+async def generate_diet_plan(
+    payload: DietGenerateRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = result.scalar_one_or_none()
+    if not profile:
+        raise HTTPException(status_code=400, detail="Complete onboarding first.")
+
+    profile_dict = {
+        "age": profile.age,
+        "gender": profile.gender.value if profile.gender else None,
+        "weight_kg": profile.weight_kg,
+        "height_cm": profile.height_cm,
+        "fitness_goal": profile.fitness_goal.value if profile.fitness_goal else None,
+        "activity_level": profile.activity_level.value if profile.activity_level else None,
+        "diet_type": profile.diet_type.value if profile.diet_type else None,
+        "allergies": profile.allergies or [],
+        "dietary_restrictions": profile.dietary_restrictions or [],
+        "daily_calorie_target": profile.daily_calorie_target,
+        "medical_conditions": profile.medical_conditions or [],
+    }
+
+    ai_data = await ai_service.generate_diet_plan(
+        user_profile=profile_dict,
+        days=payload.days,
+        calorie_override=payload.calorie_override,
+        budget_preference=payload.budget_preference or "moderate",
+        cuisine_preference=payload.cuisine_preference or "mixed",
+    )
+
+    # Deactivate old plans
+    for old in (await db.execute(
+        select(DietPlan).where(DietPlan.user_id == current_user.id, DietPlan.is_active == True)
+    )).scalars():
+        old.is_active = False
+
+    macros = ai_data.get("macros", {})
+    plan = DietPlan(
+        user_id=current_user.id,
+        name=payload.plan_name or ai_data.get("plan_name", "My Nutrition Plan"),
+        total_calories=ai_data.get("total_daily_calories", 2000),
+        protein_g=macros.get("protein_g", 0),
+        carbs_g=macros.get("carbs_g", 0),
+        fat_g=macros.get("fat_g", 0),
+        ai_generated=True,
+        notes=ai_data.get("meal_prep_tips"),
+    )
+    db.add(plan)
+    await db.flush()
+
+    for day_data in ai_data.get("days", []):
+        for meal_data in day_data.get("meals", []):
+            meal = Meal(
+                diet_plan_id=plan.id,
+                meal_type=meal_data.get("meal_type", "breakfast"),
+                name=meal_data.get("name", "Meal"),
+                suggested_time=meal_data.get("suggested_time"),
+                total_calories=meal_data.get("total_calories", 0),
+                protein_g=meal_data.get("protein_g", 0),
+                carbs_g=meal_data.get("carbs_g", 0),
+                fat_g=meal_data.get("fat_g", 0),
+                day_of_week=day_data.get("day_of_week"),
+                instructions=meal_data.get("instructions"),
+            )
+            db.add(meal)
+            await db.flush()
+
+            for fi_data in meal_data.get("food_items", []):
+                fi_result = await db.execute(select(FoodItem).where(FoodItem.name == fi_data.get("name")))
+                food_item = fi_result.scalar_one_or_none()
+                if not food_item:
+                    food_item = FoodItem(
+                        name=fi_data.get("name", "Unknown"),
+                        category="General",
+                        calories_per_100g=(fi_data.get("calories", 0) / fi_data.get("quantity_grams", 100)) * 100 if fi_data.get("quantity_grams") else 0,
+                        protein_g=fi_data.get("protein_g", 0),
+                        carbs_g=fi_data.get("carbs_g", 0),
+                        fat_g=fi_data.get("fat_g", 0),
+                    )
+                    db.add(food_item)
+                    await db.flush()
+
+                db.add(MealFoodItem(
+                    meal_id=meal.id,
+                    food_item_id=food_item.id,
+                    quantity_grams=fi_data.get("quantity_grams", 100),
+                ))
+
+    await db.commit()
+    return await _get_active_plan(current_user.id, db)
