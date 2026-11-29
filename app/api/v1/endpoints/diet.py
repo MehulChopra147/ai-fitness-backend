@@ -263,3 +263,56 @@ async def get_grocery_list(
         "items": [{"name": v["item"], "qty": f"{round(v['quantity_grams'])}g", "category": v["category"]} for v in aggregated.values()],
         "total_items": len(aggregated),
     }
+
+
+@router.post("/log", response_model=BaseResponse)
+async def log_meal(
+    meal_id: UUID,
+    eaten: bool = True,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Log that a meal was eaten."""
+    result = await db.execute(
+        select(Meal).join(DietPlan).where(
+            Meal.id == meal_id,
+            DietPlan.user_id == current_user.id,
+        )
+    )
+    meal = result.scalar_one_or_none()
+    if not meal:
+        raise HTTPException(status_code=404, detail="Meal not found")
+        
+    # Get or create today's progress log to update calories consumed
+    from app.models.models import ProgressLog
+    from datetime import date, time as dt_time, timezone
+    
+    today = datetime.now(timezone.utc).date()
+    start_of_day = datetime.combine(today, dt_time.min).replace(tzinfo=timezone.utc)
+    end_of_day = datetime.combine(today, dt_time.max).replace(tzinfo=timezone.utc)
+    
+    log_result = await db.execute(
+        select(ProgressLog).where(
+            ProgressLog.user_id == current_user.id,
+            ProgressLog.log_date >= start_of_day,
+            ProgressLog.log_date <= end_of_day
+        )
+    )
+    progress_log = log_result.scalar_one_or_none()
+    if not progress_log:
+        progress_log = ProgressLog(
+            user_id=current_user.id,
+            log_date=datetime.now(timezone.utc),
+            calories_consumed=0,
+            water_intake_ml=0,
+            steps=0,
+            sleep_hours=0.0
+        )
+        db.add(progress_log)
+        await db.flush()
+        
+    if eaten:
+        progress_log.calories_consumed = (progress_log.calories_consumed or 0) + meal.total_calories
+        
+    await db.commit()
+    return BaseResponse(message=f"Meal logged successfully. Added {meal.total_calories} kcal.")
