@@ -20,3 +20,13 @@ from app.core.dependencies import get_current_user
 from app.services.ai_service import ai_service
 
 router = APIRouter(prefix="/schedule", tags=["Schedule"])
+
+
+async def _get_active_schedule(user_id, db):
+    result = await db.execute(
+        select(Schedule)
+        .options(selectinload(Schedule.events))
+        .where(Schedule.user_id == user_id, Schedule.is_active == True)
+        .order_by(Schedule.created_at.desc())
+    )
+    return result.scalar_one_or_none()
