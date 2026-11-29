@@ -137,3 +137,15 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 # ─── ROUTES ───
 
 app.include_router(api_router, prefix="/api")
+
+
+# ─── HEALTH ───
+
+@app.get("/health", tags=["Health"])
+async def health():
+    return {
+        "status": "healthy",
+        "app": settings.APP_NAME,
+        "version": settings.APP_VERSION,
+        "environment": settings.ENVIRONMENT,
+    }
