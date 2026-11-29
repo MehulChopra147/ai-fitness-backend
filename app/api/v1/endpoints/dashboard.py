@@ -194,3 +194,50 @@ async def get_overview(
         "weekly_workouts": weekly_workouts,
         "insights": insights
     }
+
+
+@router.get("/insights")
+async def get_insights(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """AI-generated insights based on recent progress."""
+    profile_result = await db.execute(select(UserProfile).where(UserProfile.user_id == current_user.id))
+    profile = profile_result.scalar_one_or_none()
+
+    logs_result = await db.execute(
+        select(ProgressLog)
+        .where(ProgressLog.user_id == current_user.id)
+        .order_by(ProgressLog.log_date.desc())
+        .limit(14)
+    )
+    logs = logs_result.scalars().all()
+
+    profile_dict = {}
+    if profile:
+        profile_dict = {
+            "fitness_goal": profile.fitness_goal.value if profile.fitness_goal else None,
+            "weight_kg": profile.weight_kg,
+            "target_weight_kg": profile.target_weight_kg,
+        }
+
+    progress_data = {}
+    if logs:
+        wl = [l.weight_kg for l in logs if l.weight_kg]
+        sl = [l.steps for l in logs if l.steps]
+        zl = [l.sleep_hours for l in logs if l.sleep_hours]
+        progress_data = {
+            "current_weight": wl[0] if wl else None,
+            "starting_weight": wl[-1] if wl else None,
+            "completion_rate": round(sum(1 for l in logs if l.workout_completed) / len(logs) * 100, 1),
+            "avg_steps": round(sum(sl) / len(sl)) if sl else None,
+            "avg_sleep": round(sum(zl) / len(zl), 1) if zl else None,
+            "streak": sum(1 for l in logs if l.workout_completed),
+        }
+
+    recommendations = await ai_service.generate_recommendations(profile_dict, progress_data)
+
+    return {
+        "insights": recommendations,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+    }
