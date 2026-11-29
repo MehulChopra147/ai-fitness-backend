@@ -103,3 +103,16 @@ async def create_food(payload: FoodItemCreate, db: AsyncSession = Depends(get_db
     await db.commit()
     await db.refresh(food)
     return food
+
+
+@router.get("/foods", response_model=List[FoodItemResponse])
+async def list_foods(
+    q: Optional[str] = None,
+    limit: int = Query(default=20, le=100),
+    db: AsyncSession = Depends(get_db),
+    _: User = Depends(require_admin),
+):
+    query = select(FoodItem).where(FoodItem.is_active == True)
+    if q:
+        query = query.where(FoodItem.name.ilike(f"%{q}%"))
+    return (await db.execute(query.limit(limit))).scalars().all()
