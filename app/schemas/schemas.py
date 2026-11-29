@@ -295,3 +295,22 @@ class DietGenerateRequest(BaseModel):
     calorie_override: Optional[int] = Field(default=None, ge=800, le=5000)
     budget_preference: Optional[str] = None  # budget, moderate, premium
     cuisine_preference: Optional[str] = None  # indian, international, mixed
+
+
+class FoodItemResponse(BaseModel):
+    id: UUID
+    name: str
+    name_hindi: Optional[str]
+    category: str
+    calories_per_100g: float
+    protein_g: float
+    carbs_g: float
+    fat_g: float
+    fiber_g: float
+    is_vegetarian: bool
+    is_vegan: bool
+    is_jain: bool
+    is_indian: bool
+    allergens: List[str]
+
+    model_config = {"from_attributes": True}
