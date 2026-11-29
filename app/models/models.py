@@ -45,3 +45,13 @@ class ActivityLevel(str, PyEnum):
     MODERATELY_ACTIVE = "moderately_active"
     VERY_ACTIVE = "very_active"
     EXTREMELY_ACTIVE = "extremely_active"
+
+
+class DietType(str, PyEnum):
+    VEGETARIAN = "vegetarian"
+    VEGAN = "vegan"
+    NON_VEG = "non_veg"
+    JAIN = "jain"
+    KETO = "keto"
+    PALEO = "paleo"
+    MEDITERRANEAN = "mediterranean"
