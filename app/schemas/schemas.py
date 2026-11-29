@@ -416,3 +416,13 @@ class ChatMessageResponse(BaseModel):
     created_at: datetime
 
     model_config = {"from_attributes": True}
+
+
+class ChatSessionResponse(BaseModel):
+    id: UUID
+    title: Optional[str]
+    is_active: bool
+    created_at: datetime
+    message_count: Optional[int] = 0
+
+    model_config = {"from_attributes": True}
