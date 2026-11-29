@@ -297,3 +297,32 @@ async def get_week_workout(
         })
 
     return sessions_list
+
+
+@router.post("/{session_id}/complete", response_model=BaseResponse)
+async def complete_workout(
+    session_id: UUID,
+    payload: WorkoutLogRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Mark a workout session as complete."""
+    result = await db.execute(
+        select(WorkoutSession).join(WorkoutPlan).where(
+            WorkoutSession.id == session_id,
+            WorkoutPlan.user_id == current_user.id,
+        )
+    )
+    if not result.scalar_one_or_none():
+        raise HTTPException(status_code=404, detail="Session not found")
+
+    db.add(WorkoutCompletionLog(
+        session_id=session_id,
+        user_id=current_user.id,
+        duration_minutes=payload.duration_minutes,
+        calories_burned=payload.calories_burned,
+        rating=payload.rating,
+        notes=payload.notes,
+    ))
+    await db.commit()
+    return BaseResponse(message="Workout completed! Great job!")
